@@ -527,7 +527,19 @@
           </select>
         </label>
       {/if}
-      {#if !network}{@render articleSearch()}{/if}
+      {#if !network}
+        {@render articleSearch()}
+        <section class="filter-group">
+          <h2>Citation highlight <InfoTip label="Citation highlight help">Green dashed rings mark papers that cite the active set or the pinned or hovered paper. Active set takes priority when both are on.</InfoTip></h2>
+          <div class="fields">
+            <label><input type="checkbox" bind:checked={citeSet}/>Active Set{#if citeSet && citationIds.size} ({citationIds.size}){/if}</label>
+            <label><input type="checkbox" bind:checked={citeHover}/>On hover{#if !citeSet && citeHover && citationIds.size} ({citationIds.size}){/if}</label>
+          </div>
+          {#if citeSet || citeHover}
+            <small role="status">{#if citationStatus==='error'}Citations unavailable. <button on:click={loadCitations}>Retry</button>{:else if citationStatus==='loading'}Loading citations…{/if}</small>
+          {/if}
+        </section>
+      {/if}
       <section class="filter-group">
         <h2>Publication year {#if start!==first || end!==last}<output aria-label="Selected publication years">{selectedYears}</output>{/if}</h2>
       <div class="dates">
@@ -573,16 +585,7 @@
       {#if network}{@render articleSearch()}{/if}
       {#if !network}
         {@render entitySearch()}
-        <section class="filter-group">
-          <h2>Citation highlights <InfoTip label="Citation highlight help">Green dashed rings mark papers that cite the active set or the pinned or hovered paper. Active set takes priority when both are on.</InfoTip></h2>
-          <div class="fields">
-            <label><input type="checkbox" bind:checked={citeSet}/>Active set</label>
-            <label><input type="checkbox" bind:checked={citeHover}/>On hover</label>
-          </div>
-          {#if citeSet || citeHover}
-            <small role="status">{#if citationStatus==='error'}Citations unavailable. <button on:click={loadCitations}>Retry</button>{:else if citationStatus==='loading'}Loading citations…{:else if citeSet || citationSource}{citationIds.size} citing {citationIds.size===1?'paper':'papers'} on the map{/if}</small>
-          {/if}
-        </section>
+
       {/if}
 
       {#if network ? projection && !projection.paperIds.size && !updating : !mapResults.length && !mapFiltered}<p>No papers match these filters.</p>{/if}
