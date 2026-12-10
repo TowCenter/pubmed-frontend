@@ -1,0 +1,3055 @@
+{
+  "collection": "E-Cigs",
+  "total": 16383,
+  "covered": 12540,
+  "with_keywords": 15494,
+  "topics": [
+    {
+      "group": "Nicotine use and quitting",
+      "name": "Nicotine dependence",
+      "seed": "nicotine dependence",
+      "papers": 874,
+      "accepted": [
+        {
+          "term": "nicotine dependence",
+          "papers": 102,
+          "shared_with_seed": 102,
+          "neighbor_rank": null
+        },
+        {
+          "term": "dependence",
+          "papers": 93,
+          "shared_with_seed": 0,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "tobacco use disorder",
+          "papers": 765,
+          "shared_with_seed": 46,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "e-cigarette dependence",
+          "papers": 6,
+          "shared_with_seed": 1,
+          "neighbor_rank": 6
+        }
+      ],
+      "review": [
+        {
+          "term": "dual use",
+          "papers": 160,
+          "shared_with_seed": 9,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "cigarettes",
+          "papers": 367,
+          "shared_with_seed": 9,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "longitudinal research",
+          "papers": 12,
+          "shared_with_seed": 0,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "quit attempt",
+          "papers": 12,
+          "shared_with_seed": 2,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "nicotine withdrawal",
+          "papers": 11,
+          "shared_with_seed": 2,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "24732160",
+          "title": "Electronic cigarettes and nicotine clinical pharmacology.",
+          "match": "nicotine dependence"
+        },
+        {
+          "pmid": "23761766",
+          "title": "Animal models of nicotine exposure: relevance to second-hand smoking, electronic cigarette use, and compulsive smoking.",
+          "match": "dependence"
+        },
+        {
+          "pmid": "10937370",
+          "title": "Relationship between cigarette, smokeless tobacco, and cigar use, and other health risk behaviors among U.S. high school students.",
+          "match": "tobacco use disorder"
+        }
+      ]
+    },
+    {
+      "group": "Nicotine use and quitting",
+      "name": "Craving and withdrawal",
+      "seed": "craving",
+      "papers": 174,
+      "accepted": [
+        {
+          "term": "craving",
+          "papers": 84,
+          "shared_with_seed": 84,
+          "neighbor_rank": null
+        },
+        {
+          "term": "nicotine craving",
+          "papers": 5,
+          "shared_with_seed": 3,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "substance withdrawal syndrome",
+          "papers": 101,
+          "shared_with_seed": 22,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "cue reactivity",
+          "papers": 6,
+          "shared_with_seed": 3,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "nicotine withdrawal",
+          "papers": 11,
+          "shared_with_seed": 1,
+          "neighbor_rank": 6
+        }
+      ],
+      "review": [
+        {
+          "term": "cues",
+          "papers": 43,
+          "shared_with_seed": 16,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "affect",
+          "papers": 16,
+          "shared_with_seed": 4,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "e-cigarette dependence",
+          "papers": 6,
+          "shared_with_seed": 1,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "subjective effects",
+          "papers": 14,
+          "shared_with_seed": 2,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "24732159",
+          "title": "Electronic cigarettes: abuse liability, topography and subjective effects.",
+          "match": "craving"
+        },
+        {
+          "pmid": "27942543",
+          "title": "Nicotine Replacement, Topography, and Smoking Phenotypes of E-cigarettes.",
+          "match": "nicotine craving"
+        },
+        {
+          "pmid": "20378585",
+          "title": "Effect of an electronic nicotine delivery device (e cigarette) on desire to smoke and withdrawal, user preferences and nicotine delivery: randomised cross-over trial.",
+          "match": "substance withdrawal syndrome"
+        }
+      ]
+    },
+    {
+      "group": "Nicotine use and quitting",
+      "name": "Quitting smoking",
+      "seed": "smoking cessation",
+      "papers": 3125,
+      "accepted": [
+        {
+          "term": "smoking cessation",
+          "papers": 2925,
+          "shared_with_seed": 2925,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco use cessation devices",
+          "papers": 636,
+          "shared_with_seed": 520,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "nicotine replacement therapy",
+          "papers": 110,
+          "shared_with_seed": 89,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "smoking cessation agents",
+          "papers": 46,
+          "shared_with_seed": 41,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco use cessation",
+          "papers": 73,
+          "shared_with_seed": 29,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco cessation",
+          "papers": 52,
+          "shared_with_seed": 28,
+          "neighbor_rank": null
+        },
+        {
+          "term": "quitting smoking",
+          "papers": 6,
+          "shared_with_seed": 5,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "counseling",
+          "papers": 116,
+          "shared_with_seed": 89,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "randomized controlled trials as topic",
+          "papers": 121,
+          "shared_with_seed": 92,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "smoking",
+          "papers": 3687,
+          "shared_with_seed": 1179,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "secondary prevention",
+          "papers": 15,
+          "shared_with_seed": 11,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "smoking reduction",
+          "papers": 74,
+          "shared_with_seed": 62,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "pharmacotherapy",
+          "papers": 14,
+          "shared_with_seed": 10,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "17469938",
+          "title": "Patterns of smoking and methadone dose in drug treatment patients.",
+          "match": "smoking cessation"
+        },
+        {
+          "pmid": "22045788",
+          "title": "Saliva cotinine levels in users of electronic cigarettes.",
+          "match": "tobacco use cessation devices"
+        },
+        {
+          "pmid": "22291484",
+          "title": "Pharmacologic agents for smoking cessation: a clinical review.",
+          "match": "nicotine replacement therapy"
+        }
+      ]
+    },
+    {
+      "group": "Nicotine use and quitting",
+      "name": "Quitting vaping",
+      "seed": "vaping cessation",
+      "papers": 42,
+      "accepted": [
+        {
+          "term": "vaping cessation",
+          "papers": 36,
+          "shared_with_seed": 36,
+          "neighbor_rank": null
+        },
+        {
+          "term": "e-cigarette cessation",
+          "papers": 7,
+          "shared_with_seed": 1,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "text messaging",
+          "papers": 38,
+          "shared_with_seed": 4,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "mhealth",
+          "papers": 26,
+          "shared_with_seed": 2,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "mobile health",
+          "papers": 14,
+          "shared_with_seed": 3,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "digital health",
+          "papers": 21,
+          "shared_with_seed": 1,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "mobile applications",
+          "papers": 38,
+          "shared_with_seed": 5,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "smartphone",
+          "papers": 24,
+          "shared_with_seed": 4,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "mobile phone",
+          "papers": 24,
+          "shared_with_seed": 1,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "acceptance and commitment therapy",
+          "papers": 5,
+          "shared_with_seed": 0,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "32950927",
+          "title": "\"It's really addictive and I'm trapped:\" A qualitative analysis of the reasons for quitting vaping among treatment-seeking young people.",
+          "match": "vaping cessation"
+        },
+        {
+          "pmid": "34292854",
+          "title": "Examining intention to quit using Juul among emerging adults.",
+          "match": "e-cigarette cessation"
+        }
+      ]
+    },
+    {
+      "group": "Nicotine use and quitting",
+      "name": "Dual and multiple product use",
+      "seed": "dual use",
+      "papers": 205,
+      "accepted": [
+        {
+          "term": "dual use",
+          "papers": 160,
+          "shared_with_seed": 160,
+          "neighbor_rank": null
+        },
+        {
+          "term": "dual users",
+          "papers": 17,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "dual user",
+          "papers": 7,
+          "shared_with_seed": 1,
+          "neighbor_rank": null
+        },
+        {
+          "term": "polytobacco use",
+          "papers": 17,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "poly tobacco use",
+          "papers": 5,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "cigarettes",
+          "papers": 367,
+          "shared_with_seed": 22,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "nicotine dependence",
+          "papers": 102,
+          "shared_with_seed": 9,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "cigarette smoking",
+          "papers": 1065,
+          "shared_with_seed": 37,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "adults",
+          "papers": 68,
+          "shared_with_seed": 5,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "south korea",
+          "papers": 13,
+          "shared_with_seed": 2,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "transition",
+          "papers": 12,
+          "shared_with_seed": 3,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "dual-use",
+          "papers": 8,
+          "shared_with_seed": 0,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "e-cigarette use",
+          "papers": 157,
+          "shared_with_seed": 8,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "24274973",
+          "title": "Electronic cigarette use among Korean adolescents: a cross-sectional study of market penetration, dual use, and relationship to quit attempts and former smoking.",
+          "match": "dual use"
+        },
+        {
+          "pmid": "28680694",
+          "title": "'A good method of quitting smoking' or 'just an alternative to smoking'? Comparative evaluations of e-cigarette and traditional cigarette usage by dual users.",
+          "match": "dual users"
+        },
+        {
+          "pmid": "31582923",
+          "title": "Differences between the effects of conventional cigarettes, e-cigarettes and dual product use on urine cotinine levels.",
+          "match": "dual user"
+        }
+      ]
+    },
+    {
+      "group": "Nicotine use and quitting",
+      "name": "Harm reduction",
+      "seed": "harm reduction",
+      "papers": 592,
+      "accepted": [
+        {
+          "term": "harm reduction",
+          "papers": 523,
+          "shared_with_seed": 523,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco harm reduction",
+          "papers": 94,
+          "shared_with_seed": 25,
+          "neighbor_rank": 1
+        }
+      ],
+      "review": [
+        {
+          "term": "european union",
+          "papers": 44,
+          "shared_with_seed": 6,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "united kingdom",
+          "papers": 276,
+          "shared_with_seed": 23,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "morals",
+          "papers": 7,
+          "shared_with_seed": 2,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "smoking prevention",
+          "papers": 493,
+          "shared_with_seed": 52,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "ethics",
+          "papers": 7,
+          "shared_with_seed": 3,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "singapore",
+          "papers": 12,
+          "shared_with_seed": 2,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "politics",
+          "papers": 14,
+          "shared_with_seed": 3,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "21926451",
+          "title": "[Harm reduction strategy in tobacco control].",
+          "match": "harm reduction"
+        },
+        {
+          "pmid": "24587890",
+          "title": "Achieving appropriate regulations for electronic cigarettes.",
+          "match": "tobacco harm reduction"
+        }
+      ]
+    },
+    {
+      "group": "People and behavior",
+      "name": "Youth and adolescence",
+      "seed": "adolescent behavior",
+      "papers": 5204,
+      "accepted": [
+        {
+          "term": "adolescent behavior",
+          "papers": 546,
+          "shared_with_seed": 546,
+          "neighbor_rank": null
+        },
+        {
+          "term": "adolescent",
+          "papers": 4826,
+          "shared_with_seed": 537,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "adolescents",
+          "papers": 608,
+          "shared_with_seed": 123,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "youth",
+          "papers": 417,
+          "shared_with_seed": 33,
+          "neighbor_rank": null
+        },
+        {
+          "term": "adolescence",
+          "papers": 127,
+          "shared_with_seed": 40,
+          "neighbor_rank": 8
+        },
+        {
+          "term": "adolescent health",
+          "papers": 92,
+          "shared_with_seed": 25,
+          "neighbor_rank": null
+        },
+        {
+          "term": "adolescent vaping",
+          "papers": 7,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "youth vaping",
+          "papers": 14,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "youth tobacco use",
+          "papers": 17,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "youth e-cigarette use",
+          "papers": 5,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "underage drinking",
+          "papers": 16,
+          "shared_with_seed": 12,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "risk-taking",
+          "papers": 108,
+          "shared_with_seed": 40,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "schools",
+          "papers": 337,
+          "shared_with_seed": 68,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "peer group",
+          "papers": 88,
+          "shared_with_seed": 26,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "students",
+          "papers": 792,
+          "shared_with_seed": 116,
+          "neighbor_rank": 7
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "10937370",
+          "title": "Relationship between cigarette, smokeless tobacco, and cigar use, and other health risk behaviors among U.S. high school students.",
+          "match": "adolescent behavior"
+        },
+        {
+          "pmid": "1400090",
+          "title": "Knowledge of chemical abuse and AIDS among gifted junior high school students in Little Rock.",
+          "match": "adolescent"
+        },
+        {
+          "pmid": "24918224",
+          "title": "Exposure to electronic cigarette television advertisements among youth and young adults.",
+          "match": "adolescents"
+        }
+      ]
+    },
+    {
+      "group": "People and behavior",
+      "name": "Initiation and susceptibility",
+      "seed": "susceptibility",
+      "papers": 100,
+      "accepted": [
+        {
+          "term": "susceptibility",
+          "papers": 60,
+          "shared_with_seed": 60,
+          "neighbor_rank": null
+        },
+        {
+          "term": "initiation",
+          "papers": 24,
+          "shared_with_seed": 1,
+          "neighbor_rank": null
+        },
+        {
+          "term": "smoking initiation",
+          "papers": 13,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "e-cigarette initiation",
+          "papers": 5,
+          "shared_with_seed": 1,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "social environment",
+          "papers": 33,
+          "shared_with_seed": 2,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "curiosity",
+          "papers": 5,
+          "shared_with_seed": 2,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "exploratory behavior",
+          "papers": 25,
+          "shared_with_seed": 3,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "peer influence",
+          "papers": 34,
+          "shared_with_seed": 2,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "adolescents",
+          "papers": 608,
+          "shared_with_seed": 21,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "social norms",
+          "papers": 73,
+          "shared_with_seed": 4,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "friends",
+          "papers": 28,
+          "shared_with_seed": 0,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "predictors",
+          "papers": 15,
+          "shared_with_seed": 2,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "27042688",
+          "title": "Smokers' Early E-cigarette Experiences, Reasons for Use, and Use Intentions.",
+          "match": "susceptibility"
+        },
+        {
+          "pmid": "29055268",
+          "title": "Early age of e-cigarette use onset mediates the association between impulsivity and e-cigarette use frequency in youth.",
+          "match": "initiation"
+        },
+        {
+          "pmid": "29323609",
+          "title": "E-Cigarettes: Use, Effects on Smoking, Risks, and Policy Implications.",
+          "match": "smoking initiation"
+        }
+      ]
+    },
+    {
+      "group": "People and behavior",
+      "name": "Cannabis and cannabinoids",
+      "seed": "cannabis",
+      "papers": 1088,
+      "accepted": [
+        {
+          "term": "cannabis",
+          "papers": 706,
+          "shared_with_seed": 706,
+          "neighbor_rank": null
+        },
+        {
+          "term": "marijuana",
+          "papers": 250,
+          "shared_with_seed": 141,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "marijuana smoking",
+          "papers": 284,
+          "shared_with_seed": 158,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "medical marijuana",
+          "papers": 50,
+          "shared_with_seed": 32,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "marijuana use",
+          "papers": 225,
+          "shared_with_seed": 91,
+          "neighbor_rank": null
+        },
+        {
+          "term": "cannabinoids",
+          "papers": 132,
+          "shared_with_seed": 45,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "hallucinogens",
+          "papers": 95,
+          "shared_with_seed": 84,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "analgesics",
+          "papers": 25,
+          "shared_with_seed": 22,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "concentrates",
+          "papers": 7,
+          "shared_with_seed": 7,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "edibles",
+          "papers": 14,
+          "shared_with_seed": 12,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "pharmaceutical preparations",
+          "papers": 12,
+          "shared_with_seed": 4,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "25613866",
+          "title": "Electronic cigarettes and cannabis: an exploratory study.",
+          "match": "cannabis"
+        },
+        {
+          "pmid": "25085648",
+          "title": "Alternate tobacco product and drug use among adolescents who use electronic cigarettes, cigarettes only, and never smokers.",
+          "match": "marijuana"
+        },
+        {
+          "pmid": "16972514",
+          "title": "The relationship of cigars, marijuana, and blunts to adolescent bidi use.",
+          "match": "marijuana smoking"
+        }
+      ]
+    },
+    {
+      "group": "People and behavior",
+      "name": "Mental health",
+      "seed": "depression",
+      "papers": 439,
+      "accepted": [
+        {
+          "term": "depression",
+          "papers": 175,
+          "shared_with_seed": 175,
+          "neighbor_rank": null
+        },
+        {
+          "term": "mental health",
+          "papers": 214,
+          "shared_with_seed": 47,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "anxiety",
+          "papers": 141,
+          "shared_with_seed": 76,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "depressive symptoms",
+          "papers": 15,
+          "shared_with_seed": 11,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "stress, psychological",
+          "papers": 46,
+          "shared_with_seed": 9,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "loneliness",
+          "papers": 13,
+          "shared_with_seed": 6,
+          "neighbor_rank": 6
+        }
+      ],
+      "review": [
+        {
+          "term": "stress",
+          "papers": 26,
+          "shared_with_seed": 9,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "substance-related disorders",
+          "papers": 452,
+          "shared_with_seed": 32,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "psychological distress",
+          "papers": 32,
+          "shared_with_seed": 3,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "22436348",
+          "title": "Adolescent non-suicidal self-injury: a cross-national study of community samples from Italy, the Netherlands and the United States.",
+          "match": "depression"
+        },
+        {
+          "pmid": "24824516",
+          "title": "Use of e-cigarettes by individuals with mental health conditions.",
+          "match": "mental health"
+        },
+        {
+          "pmid": "23767786",
+          "title": "Prospective evaluation of the effect of an anxiety sensitivity intervention on suicidality among smokers.",
+          "match": "anxiety"
+        }
+      ]
+    },
+    {
+      "group": "People and behavior",
+      "name": "Sexual orientation and gender identity",
+      "seed": "sexual and gender minorities",
+      "papers": 170,
+      "accepted": [
+        {
+          "term": "sexual and gender minorities",
+          "papers": 139,
+          "shared_with_seed": 139,
+          "neighbor_rank": null
+        },
+        {
+          "term": "sexual orientation",
+          "papers": 14,
+          "shared_with_seed": 10,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "sexual minority",
+          "papers": 25,
+          "shared_with_seed": 15,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "sexual identity",
+          "papers": 6,
+          "shared_with_seed": 6,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "gender identity",
+          "papers": 33,
+          "shared_with_seed": 16,
+          "neighbor_rank": 6
+        }
+      ],
+      "review": [
+        {
+          "term": "sexual behavior",
+          "papers": 51,
+          "shared_with_seed": 33,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "heterosexuality",
+          "papers": 26,
+          "shared_with_seed": 25,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "homosexuality, female",
+          "papers": 8,
+          "shared_with_seed": 6,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "transgender persons",
+          "papers": 16,
+          "shared_with_seed": 6,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "26526162",
+          "title": "Tobacco Product Use Among Sexual Minority Adults: Findings From the 2012-2013 National Adult Tobacco Survey.",
+          "match": "sexual and gender minorities"
+        },
+        {
+          "pmid": "31043125",
+          "title": "Demographic, Behavioral, and Social Characteristics Associated With Smoking and Vaping Among Men Who Have Sex With Men in San Francisco.",
+          "match": "sexual orientation"
+        },
+        {
+          "pmid": "32411913",
+          "title": "Cigarette smoking, ENDS use and dual use among a national sample of lesbians, gays and bisexuals.",
+          "match": "sexual minority"
+        }
+      ]
+    },
+    {
+      "group": "People and behavior",
+      "name": "Pregnancy and prenatal exposure",
+      "seed": "pregnancy",
+      "papers": 400,
+      "accepted": [
+        {
+          "term": "pregnancy",
+          "papers": 397,
+          "shared_with_seed": 397,
+          "neighbor_rank": null
+        },
+        {
+          "term": "fetal development",
+          "papers": 12,
+          "shared_with_seed": 11,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "prenatal exposure delayed effects",
+          "papers": 86,
+          "shared_with_seed": 86,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "prenatal care",
+          "papers": 18,
+          "shared_with_seed": 18,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "maternal exposure",
+          "papers": 40,
+          "shared_with_seed": 38,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "fetus",
+          "papers": 13,
+          "shared_with_seed": 13,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "pregnancy complications",
+          "papers": 41,
+          "shared_with_seed": 41,
+          "neighbor_rank": 8
+        },
+        {
+          "term": "pregnant people",
+          "papers": 46,
+          "shared_with_seed": 46,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "gestational age",
+          "papers": 5,
+          "shared_with_seed": 5,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "preterm birth",
+          "papers": 6,
+          "shared_with_seed": 5,
+          "neighbor_rank": 7
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "14656075",
+          "title": "Serotonergic brainstem abnormalities in Northern Plains Indians with the sudden infant death syndrome.",
+          "match": "pregnancy"
+        },
+        {
+          "pmid": "31569724",
+          "title": "In Vitro Consequences of Electronic-Cigarette Flavoring Exposure on the Immature Lung.",
+          "match": "fetal development"
+        },
+        {
+          "pmid": "32783625",
+          "title": "In utero Exposure to Nicotine Containing Electronic Cigarettes Increases the Risk of Allergic Asthma in Female Offspring.",
+          "match": "maternal exposure"
+        }
+      ]
+    },
+    {
+      "group": "Policy and communication",
+      "name": "Advertising and marketing",
+      "seed": "advertising",
+      "papers": 840,
+      "accepted": [
+        {
+          "term": "advertising",
+          "papers": 388,
+          "shared_with_seed": 388,
+          "neighbor_rank": null
+        },
+        {
+          "term": "marketing",
+          "papers": 453,
+          "shared_with_seed": 93,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "advertising and promotion",
+          "papers": 152,
+          "shared_with_seed": 37,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "social marketing",
+          "papers": 44,
+          "shared_with_seed": 5,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "mass media",
+          "papers": 64,
+          "shared_with_seed": 16,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "television",
+          "papers": 16,
+          "shared_with_seed": 10,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "internet",
+          "papers": 203,
+          "shared_with_seed": 27,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "media",
+          "papers": 68,
+          "shared_with_seed": 15,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "tobacco industry",
+          "papers": 350,
+          "shared_with_seed": 51,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "tobacco marketing",
+          "papers": 28,
+          "shared_with_seed": 7,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "17763115",
+          "title": "Harm perception of nicotine products in college freshmen.",
+          "match": "advertising"
+        },
+        {
+          "pmid": "20647410",
+          "title": "A clinical laboratory model for evaluating the acute effects of electronic \"cigarettes\": nicotine delivery profile and cardiovascular and subjective effects.",
+          "match": "marketing"
+        },
+        {
+          "pmid": "23884011",
+          "title": "News media representations of electronic cigarettes: an analysis of newspaper coverage in the UK and Scotland.",
+          "match": "advertising and promotion"
+        }
+      ]
+    },
+    {
+      "group": "Policy and communication",
+      "name": "Social media",
+      "seed": "social media",
+      "papers": 497,
+      "accepted": [
+        {
+          "term": "social media",
+          "papers": 483,
+          "shared_with_seed": 483,
+          "neighbor_rank": null
+        },
+        {
+          "term": "twitter",
+          "papers": 71,
+          "shared_with_seed": 61,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "instagram",
+          "papers": 17,
+          "shared_with_seed": 15,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "tiktok",
+          "papers": 15,
+          "shared_with_seed": 12,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "content analysis",
+          "papers": 31,
+          "shared_with_seed": 16,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "data mining",
+          "papers": 14,
+          "shared_with_seed": 11,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "infodemiology",
+          "papers": 18,
+          "shared_with_seed": 16,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "natural language processing",
+          "papers": 17,
+          "shared_with_seed": 13,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "topic modeling",
+          "papers": 9,
+          "shared_with_seed": 8,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "facebook",
+          "papers": 8,
+          "shared_with_seed": 6,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "21592253",
+          "title": "Electronic cigarette: users profile, utilization, satisfaction and perceived efficacy.",
+          "match": "social media"
+        },
+        {
+          "pmid": "27853734",
+          "title": "Electronic Cigarettes on Twitter - Spreading the Appeal of Flavors.",
+          "match": "twitter"
+        },
+        {
+          "pmid": "40115242",
+          "title": "Worldwide connections of influencers who promote e-cigarettes on Instagram and TikTok: a social network analysis.",
+          "match": "instagram"
+        }
+      ]
+    },
+    {
+      "group": "Policy and communication",
+      "name": "Health messages and risk perception",
+      "seed": "health communication",
+      "papers": 150,
+      "accepted": [
+        {
+          "term": "health communication",
+          "papers": 86,
+          "shared_with_seed": 86,
+          "neighbor_rank": null
+        },
+        {
+          "term": "risk communication",
+          "papers": 15,
+          "shared_with_seed": 6,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "warning labels",
+          "papers": 15,
+          "shared_with_seed": 4,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "risk perceptions",
+          "papers": 51,
+          "shared_with_seed": 7,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "health messages",
+          "papers": 5,
+          "shared_with_seed": 3,
+          "neighbor_rank": 6
+        }
+      ],
+      "review": [
+        {
+          "term": "persuasive communication",
+          "papers": 15,
+          "shared_with_seed": 8,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "psychological distance",
+          "papers": 7,
+          "shared_with_seed": 2,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "warnings",
+          "papers": 5,
+          "shared_with_seed": 3,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "tobacco products directive",
+          "papers": 7,
+          "shared_with_seed": 2,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "25758192",
+          "title": "Does Vaping in E-Cigarette Advertisements Affect Tobacco Smoking Urge, Intentions, and Perceptions in Daily, Intermittent, and Former Smokers?",
+          "match": "health communication"
+        },
+        {
+          "pmid": "27221096",
+          "title": "Obsolete tobacco control themes can be hazardous to public health: the need for updating views on absolute product risks and harm reduction.",
+          "match": "risk communication"
+        },
+        {
+          "pmid": "25557128",
+          "title": "Effect of warning statements in e-cigarette advertisements: an experiment with young adults in the United States.",
+          "match": "warning labels"
+        }
+      ]
+    },
+    {
+      "group": "Policy and communication",
+      "name": "Regulation and policy",
+      "seed": "public policy",
+      "papers": 962,
+      "accepted": [
+        {
+          "term": "public policy",
+          "papers": 373,
+          "shared_with_seed": 373,
+          "neighbor_rank": null
+        },
+        {
+          "term": "health policy",
+          "papers": 263,
+          "shared_with_seed": 19,
+          "neighbor_rank": null
+        },
+        {
+          "term": "smoke-free policy",
+          "papers": 173,
+          "shared_with_seed": 30,
+          "neighbor_rank": null
+        },
+        {
+          "term": "government regulation",
+          "papers": 153,
+          "shared_with_seed": 15,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco policy",
+          "papers": 37,
+          "shared_with_seed": 2,
+          "neighbor_rank": null
+        },
+        {
+          "term": "taxation",
+          "papers": 36,
+          "shared_with_seed": 12,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco control policy",
+          "papers": 25,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco regulation",
+          "papers": 21,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco 21",
+          "papers": 14,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "vaping policy",
+          "papers": 5,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        },
+        {
+          "term": "legislation",
+          "papers": 14,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "electronic nicotine delivery devices",
+          "papers": 497,
+          "shared_with_seed": 184,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "non-cigarette tobacco products",
+          "papers": 179,
+          "shared_with_seed": 58,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "surveillance and monitoring",
+          "papers": 139,
+          "shared_with_seed": 57,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "tobacco industry",
+          "papers": 350,
+          "shared_with_seed": 61,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "end game",
+          "papers": 17,
+          "shared_with_seed": 13,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "advocacy",
+          "papers": 34,
+          "shared_with_seed": 15,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "illegal tobacco products",
+          "papers": 11,
+          "shared_with_seed": 5,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "advertising and promotion",
+          "papers": 152,
+          "shared_with_seed": 44,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "20378582",
+          "title": "Electronic nicotine delivery systems: emerging science foundation for policy.",
+          "match": "public policy"
+        },
+        {
+          "pmid": "20173811",
+          "title": "Nicotine electronic cigarette sales are permitted under the Smokefree Environments Act.",
+          "match": "health policy"
+        },
+        {
+          "pmid": "24424581",
+          "title": "The impact of the 2010 Polish smoke-free legislation on the popularity and sales of electronic cigarettes.",
+          "match": "smoke-free policy"
+        }
+      ]
+    },
+    {
+      "group": "Policy and communication",
+      "name": "Retail and sales",
+      "seed": "vape shops",
+      "papers": 62,
+      "accepted": [
+        {
+          "term": "vape shops",
+          "papers": 36,
+          "shared_with_seed": 36,
+          "neighbor_rank": null
+        },
+        {
+          "term": "retail",
+          "papers": 14,
+          "shared_with_seed": 3,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "retailers",
+          "papers": 5,
+          "shared_with_seed": 0,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "sales",
+          "papers": 10,
+          "shared_with_seed": 0,
+          "neighbor_rank": 6
+        }
+      ],
+      "review": [
+        {
+          "term": "compliance",
+          "papers": 16,
+          "shared_with_seed": 3,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "tobacco 21",
+          "papers": 14,
+          "shared_with_seed": 1,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "censuses",
+          "papers": 5,
+          "shared_with_seed": 1,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "residence characteristics",
+          "papers": 40,
+          "shared_with_seed": 3,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "flavor ban",
+          "papers": 8,
+          "shared_with_seed": 1,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "25967071",
+          "title": "Commentary: Forces That Drive the Vape Shop Industry and Implications for the Health Professions.",
+          "match": "vape shops"
+        },
+        {
+          "pmid": "27231480",
+          "title": "Who walks into vape shops in Southern California?: a naturalistic observation of customers.",
+          "match": "retail"
+        },
+        {
+          "pmid": "27801793",
+          "title": "Identification of Vape Shops in Two North Carolina Counties: An Approach for States without Retailer Licensing.",
+          "match": "retailers"
+        }
+      ]
+    },
+    {
+      "group": "Policy and communication",
+      "name": "Tobacco industry",
+      "seed": "tobacco industry",
+      "papers": 350,
+      "accepted": [
+        {
+          "term": "tobacco industry",
+          "papers": 350,
+          "shared_with_seed": 350,
+          "neighbor_rank": null
+        },
+        {
+          "term": "tobacco industry documents",
+          "papers": 6,
+          "shared_with_seed": 6,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "public policy",
+          "papers": 373,
+          "shared_with_seed": 61,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "advertising and promotion",
+          "papers": 152,
+          "shared_with_seed": 55,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "media",
+          "papers": 68,
+          "shared_with_seed": 17,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "terminology as topic",
+          "papers": 11,
+          "shared_with_seed": 2,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "social marketing",
+          "papers": 44,
+          "shared_with_seed": 11,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "marketing",
+          "papers": 453,
+          "shared_with_seed": 76,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "electronic nicotine delivery devices",
+          "papers": 497,
+          "shared_with_seed": 78,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "advocacy",
+          "papers": 34,
+          "shared_with_seed": 7,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "20173811",
+          "title": "Nicotine electronic cigarette sales are permitted under the Smokefree Environments Act.",
+          "match": "tobacco industry"
+        }
+      ]
+    },
+    {
+      "group": "Policy and communication",
+      "name": "Health professionals",
+      "seed": "health personnel",
+      "papers": 135,
+      "accepted": [
+        {
+          "term": "health personnel",
+          "papers": 51,
+          "shared_with_seed": 51,
+          "neighbor_rank": null
+        },
+        {
+          "term": "attitude of health personnel",
+          "papers": 57,
+          "shared_with_seed": 9,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "physicians",
+          "papers": 33,
+          "shared_with_seed": 1,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "nurses",
+          "papers": 10,
+          "shared_with_seed": 2,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "community pharmacy services",
+          "papers": 8,
+          "shared_with_seed": 0,
+          "neighbor_rank": 5
+        }
+      ],
+      "review": [
+        {
+          "term": "professional-patient relations",
+          "papers": 6,
+          "shared_with_seed": 3,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "interviews as topic",
+          "papers": 76,
+          "shared_with_seed": 4,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "family physician",
+          "papers": 5,
+          "shared_with_seed": 1,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "practice patterns, physicians'",
+          "papers": 15,
+          "shared_with_seed": 1,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "24332394",
+          "title": "Healthcare providers' beliefs and attitudes about electronic cigarettes and preventive counseling for adolescent patients.",
+          "match": "health personnel"
+        },
+        {
+          "pmid": "24881828",
+          "title": "Screening practices and attitudes of obstetricians-gynecologists toward new and emerging tobacco products.",
+          "match": "attitude of health personnel"
+        },
+        {
+          "pmid": "25072466",
+          "title": "Physicians' attitudes and use of e-cigarettes as cessation devices, North Carolina, 2013.",
+          "match": "physicians"
+        }
+      ]
+    },
+    {
+      "group": "Products and exposure",
+      "name": "Aerosols and e-liquids",
+      "seed": "aerosols",
+      "papers": 1003,
+      "accepted": [
+        {
+          "term": "aerosols",
+          "papers": 675,
+          "shared_with_seed": 675,
+          "neighbor_rank": null
+        },
+        {
+          "term": "aerosol",
+          "papers": 102,
+          "shared_with_seed": 60,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "propylene glycol",
+          "papers": 183,
+          "shared_with_seed": 66,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "glycerol",
+          "papers": 137,
+          "shared_with_seed": 54,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "e-liquid",
+          "papers": 114,
+          "shared_with_seed": 19,
+          "neighbor_rank": null
+        },
+        {
+          "term": "e-liquids",
+          "papers": 80,
+          "shared_with_seed": 10,
+          "neighbor_rank": null
+        },
+        {
+          "term": "particle size",
+          "papers": 67,
+          "shared_with_seed": 55,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "smoke",
+          "papers": 244,
+          "shared_with_seed": 79,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "inhalation exposure",
+          "papers": 118,
+          "shared_with_seed": 41,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "acrolein",
+          "papers": 60,
+          "shared_with_seed": 21,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "e-cigarette aerosol",
+          "papers": 17,
+          "shared_with_seed": 11,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "gases",
+          "papers": 20,
+          "shared_with_seed": 10,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "21041581",
+          "title": "E-cigarettes: a rapidly growing Internet phenomenon.",
+          "match": "aerosols"
+        },
+        {
+          "pmid": "27635466",
+          "title": "Review of electronic cigarettes as tobacco cigarette substitutes: Their potential human health impact.",
+          "match": "aerosol"
+        },
+        {
+          "pmid": "21801287",
+          "title": "Electronic cigarettes (e-cigs): views of aficionados and clinical/public health perspectives.",
+          "match": "propylene glycol"
+        }
+      ]
+    },
+    {
+      "group": "Products and exposure",
+      "name": "Flavors and menthol",
+      "seed": "flavoring agents",
+      "papers": 900,
+      "accepted": [
+        {
+          "term": "flavoring agents",
+          "papers": 718,
+          "shared_with_seed": 718,
+          "neighbor_rank": null
+        },
+        {
+          "term": "menthol",
+          "papers": 217,
+          "shared_with_seed": 111,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "flavors",
+          "papers": 92,
+          "shared_with_seed": 51,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "flavor",
+          "papers": 54,
+          "shared_with_seed": 30,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "taste",
+          "papers": 77,
+          "shared_with_seed": 57,
+          "neighbor_rank": 4
+        }
+      ],
+      "review": [
+        {
+          "term": "pyrones",
+          "papers": 5,
+          "shared_with_seed": 3,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "benzaldehydes",
+          "papers": 19,
+          "shared_with_seed": 14,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "hek293 cells",
+          "papers": 8,
+          "shared_with_seed": 5,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "flavoring",
+          "papers": 15,
+          "shared_with_seed": 9,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "22989551",
+          "title": "Comparison of electronic cigarette refill fluid cytotoxicity using embryonic and adult models.",
+          "match": "flavoring agents"
+        },
+        {
+          "pmid": "25224853",
+          "title": "Influence of E-smoking liquids on human periodontal ligament fibroblasts.",
+          "match": "menthol"
+        },
+        {
+          "pmid": "27413658",
+          "title": "Associations with E-cigarette use among Asian American and Pacific Islander young adults in California.",
+          "match": "flavors"
+        }
+      ]
+    },
+    {
+      "group": "Products and exposure",
+      "name": "Metals",
+      "seed": "metals",
+      "papers": 117,
+      "accepted": [
+        {
+          "term": "metals",
+          "papers": 67,
+          "shared_with_seed": 67,
+          "neighbor_rank": null
+        },
+        {
+          "term": "metals, heavy",
+          "papers": 35,
+          "shared_with_seed": 7,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "heavy metals",
+          "papers": 24,
+          "shared_with_seed": 2,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "chromium",
+          "papers": 10,
+          "shared_with_seed": 4,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "nickel",
+          "papers": 22,
+          "shared_with_seed": 9,
+          "neighbor_rank": 5
+        }
+      ],
+      "review": [
+        {
+          "term": "nanoparticles",
+          "papers": 16,
+          "shared_with_seed": 0,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "spectrometry, x-ray emission",
+          "papers": 7,
+          "shared_with_seed": 5,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "arsenic",
+          "papers": 7,
+          "shared_with_seed": 2,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "copper",
+          "papers": 15,
+          "shared_with_seed": 4,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "24373737",
+          "title": "Use of electronic cigarettes (e-cigarettes) impairs indoor air quality and increases FeNO levels of e-cigarette consumers.",
+          "match": "metals"
+        },
+        {
+          "pmid": "23467656",
+          "title": "Levels of selected carcinogens and toxicants in vapour from electronic cigarettes.",
+          "match": "metals, heavy"
+        },
+        {
+          "pmid": "29679608",
+          "title": "Detection and quantitative determination of heavy metals in electronic cigarette refill liquids using Total Reflection X-ray Fluorescence Spectrometry.",
+          "match": "heavy metals"
+        }
+      ]
+    },
+    {
+      "group": "Products and exposure",
+      "name": "Secondhand exposure",
+      "seed": "tobacco smoke pollution",
+      "papers": 439,
+      "accepted": [
+        {
+          "term": "tobacco smoke pollution",
+          "papers": 342,
+          "shared_with_seed": 342,
+          "neighbor_rank": null
+        },
+        {
+          "term": "secondhand smoke",
+          "papers": 70,
+          "shared_with_seed": 40,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "second-hand smoke",
+          "papers": 8,
+          "shared_with_seed": 7,
+          "neighbor_rank": null
+        },
+        {
+          "term": "passive smoking",
+          "papers": 12,
+          "shared_with_seed": 6,
+          "neighbor_rank": null
+        },
+        {
+          "term": "passive exposure",
+          "papers": 10,
+          "shared_with_seed": 4,
+          "neighbor_rank": null
+        },
+        {
+          "term": "passive vaping",
+          "papers": 8,
+          "shared_with_seed": 1,
+          "neighbor_rank": null
+        },
+        {
+          "term": "air pollution, indoor",
+          "papers": 89,
+          "shared_with_seed": 32,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "environmental exposure",
+          "papers": 92,
+          "shared_with_seed": 33,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "risk assessment",
+          "papers": 278,
+          "shared_with_seed": 15,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "diabetes mellitus",
+          "papers": 18,
+          "shared_with_seed": 5,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "atherosclerosis",
+          "papers": 33,
+          "shared_with_seed": 5,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "cardiovascular disease",
+          "papers": 83,
+          "shared_with_seed": 7,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "hypertension",
+          "papers": 48,
+          "shared_with_seed": 5,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "advisory committees",
+          "papers": 8,
+          "shared_with_seed": 4,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "20173811",
+          "title": "Nicotine electronic cigarette sales are permitted under the Smokefree Environments Act.",
+          "match": "tobacco smoke pollution"
+        },
+        {
+          "pmid": "24935897",
+          "title": "A baseline understanding of state laws governing e-cigarettes.",
+          "match": "secondhand smoke"
+        },
+        {
+          "pmid": "41713845",
+          "title": "Trends in Combustible Cigarette Smoking, Electronic Cigarette Use, and Related Behaviors among Korean Adults: An 11-Year Analysis of Data from the Korea National Health and Nutrition Examination Survey (2013-2023).",
+          "match": "second-hand smoke"
+        }
+      ]
+    },
+    {
+      "group": "Products and exposure",
+      "name": "Biomarkers",
+      "seed": "biomarkers",
+      "papers": 417,
+      "accepted": [
+        {
+          "term": "biomarkers",
+          "papers": 247,
+          "shared_with_seed": 247,
+          "neighbor_rank": null
+        },
+        {
+          "term": "biomarker",
+          "papers": 24,
+          "shared_with_seed": 13,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "cotinine",
+          "papers": 168,
+          "shared_with_seed": 46,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "nitrosamines",
+          "papers": 64,
+          "shared_with_seed": 19,
+          "neighbor_rank": 5
+        }
+      ],
+      "review": [
+        {
+          "term": "acetylcysteine",
+          "papers": 15,
+          "shared_with_seed": 7,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "urine",
+          "papers": 10,
+          "shared_with_seed": 4,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "carcinogens",
+          "papers": 94,
+          "shared_with_seed": 22,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "creatinine",
+          "papers": 5,
+          "shared_with_seed": 4,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "sputum",
+          "papers": 9,
+          "shared_with_seed": 3,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "21926451",
+          "title": "[Harm reduction strategy in tobacco control].",
+          "match": "biomarkers"
+        },
+        {
+          "pmid": "27894999",
+          "title": "Matched-Comparative Modeling of Normal and Diseased Human Airway Responses Using a Microengineered Breathing Lung Chip.",
+          "match": "biomarker"
+        },
+        {
+          "pmid": "22045788",
+          "title": "Saliva cotinine levels in users of electronic cigarettes.",
+          "match": "cotinine"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Lung injury and EVALI",
+      "seed": "lung injury",
+      "papers": 551,
+      "accepted": [
+        {
+          "term": "lung injury",
+          "papers": 389,
+          "shared_with_seed": 389,
+          "neighbor_rank": null
+        },
+        {
+          "term": "evali",
+          "papers": 161,
+          "shared_with_seed": 74,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "acute lung injury",
+          "papers": 77,
+          "shared_with_seed": 18,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "vaping-associated lung injury",
+          "papers": 15,
+          "shared_with_seed": 5,
+          "neighbor_rank": null
+        },
+        {
+          "term": "e-cigarette and vaping product use associated lung injury (evali)",
+          "papers": 14,
+          "shared_with_seed": 3,
+          "neighbor_rank": null
+        },
+        {
+          "term": "e-cigarette or vaping use-associated lung injury (evali)",
+          "papers": 8,
+          "shared_with_seed": 1,
+          "neighbor_rank": null
+        },
+        {
+          "term": "e-cigarette or vaping product use-associated lung injury",
+          "papers": 6,
+          "shared_with_seed": 6,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "e-cigarette or vaping product use-associated lung injury (evali)",
+          "papers": 5,
+          "shared_with_seed": 1,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "respiratory distress syndrome",
+          "papers": 37,
+          "shared_with_seed": 15,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "adrenal cortex hormones",
+          "papers": 15,
+          "shared_with_seed": 10,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "ards",
+          "papers": 12,
+          "shared_with_seed": 6,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "disease outbreaks",
+          "papers": 85,
+          "shared_with_seed": 67,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "hemoptysis",
+          "papers": 5,
+          "shared_with_seed": 3,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "26471152",
+          "title": "How beneficial is vaping cannabis to respiratory health compared to smoking?",
+          "match": "lung injury"
+        },
+        {
+          "pmid": "31992985",
+          "title": "Pulmonary Toxicity and the Pathophysiology of Electronic Cigarette, or Vaping Product, Use Associated Lung Injury.",
+          "match": "evali"
+        },
+        {
+          "pmid": "28248584",
+          "title": "\"Tree-in-Bloom\": Severe Acute Lung Injury Induced by Vaping Cannabis Oil.",
+          "match": "acute lung injury"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Respiratory health",
+      "seed": "asthma",
+      "papers": 345,
+      "accepted": [
+        {
+          "term": "asthma",
+          "papers": 178,
+          "shared_with_seed": 178,
+          "neighbor_rank": null
+        },
+        {
+          "term": "copd",
+          "papers": 71,
+          "shared_with_seed": 19,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "pulmonary disease, chronic obstructive",
+          "papers": 107,
+          "shared_with_seed": 20,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "respiratory tract diseases",
+          "papers": 34,
+          "shared_with_seed": 7,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "lung function",
+          "papers": 27,
+          "shared_with_seed": 5,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "airway inflammation",
+          "papers": 10,
+          "shared_with_seed": 6,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "bronchitis",
+          "papers": 9,
+          "shared_with_seed": 3,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "pulmonary toxicity",
+          "papers": 6,
+          "shared_with_seed": 0,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "chronic obstructive pulmonary disease",
+          "papers": 26,
+          "shared_with_seed": 6,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "respiratory health",
+          "papers": 21,
+          "shared_with_seed": 2,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "22322107",
+          "title": "Health disparities among occupations in Taiwan: a population study.",
+          "match": "asthma"
+        },
+        {
+          "pmid": "27184092",
+          "title": "Electronic cigarette exposure triggers neutrophil inflammatory responses.",
+          "match": "copd"
+        },
+        {
+          "pmid": "20707291",
+          "title": "Decline in FEV1 related to genetic polymorphisms (+138insA/delA and Lys198Asn) of the endothelin-1 gene in COPD. A pilot study.",
+          "match": "pulmonary disease, chronic obstructive"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Cardiovascular health",
+      "seed": "cardiovascular diseases",
+      "papers": 357,
+      "accepted": [
+        {
+          "term": "cardiovascular diseases",
+          "papers": 149,
+          "shared_with_seed": 149,
+          "neighbor_rank": null
+        },
+        {
+          "term": "cardiovascular disease",
+          "papers": 83,
+          "shared_with_seed": 31,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "blood pressure",
+          "papers": 59,
+          "shared_with_seed": 16,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "atherosclerosis",
+          "papers": 33,
+          "shared_with_seed": 9,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "hypertension",
+          "papers": 48,
+          "shared_with_seed": 9,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "myocardial infarction",
+          "papers": 48,
+          "shared_with_seed": 15,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "heart rate",
+          "papers": 78,
+          "shared_with_seed": 10,
+          "neighbor_rank": null
+        },
+        {
+          "term": "cardiotoxicity",
+          "papers": 8,
+          "shared_with_seed": 2,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "cardiovascular",
+          "papers": 20,
+          "shared_with_seed": 9,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "risk assessment",
+          "papers": 278,
+          "shared_with_seed": 29,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "cardiology",
+          "papers": 9,
+          "shared_with_seed": 3,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "19681467",
+          "title": "[Primary prevention of cardiovascular disease].",
+          "match": "cardiovascular diseases"
+        },
+        {
+          "pmid": "25156991",
+          "title": "Electronic cigarettes: a policy statement from the American Heart Association.",
+          "match": "cardiovascular disease"
+        },
+        {
+          "pmid": "24958250",
+          "title": "Acute effects of using an electronic nicotine-delivery device (electronic cigarette) on myocardial function: comparison with the effects of regular cigarettes.",
+          "match": "blood pressure"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Oral health",
+      "seed": "oral health",
+      "papers": 147,
+      "accepted": [
+        {
+          "term": "oral health",
+          "papers": 102,
+          "shared_with_seed": 102,
+          "neighbor_rank": null
+        },
+        {
+          "term": "periodontal diseases",
+          "papers": 25,
+          "shared_with_seed": 10,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "periodontal disease",
+          "papers": 15,
+          "shared_with_seed": 9,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "tooth loss",
+          "papers": 6,
+          "shared_with_seed": 5,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "periodontitis",
+          "papers": 25,
+          "shared_with_seed": 9,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "gingivitis",
+          "papers": 8,
+          "shared_with_seed": 2,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "oral microbiome",
+          "papers": 10,
+          "shared_with_seed": 2,
+          "neighbor_rank": 6
+        }
+      ],
+      "review": [
+        {
+          "term": "mouth diseases",
+          "papers": 10,
+          "shared_with_seed": 6,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "oral mucosa",
+          "papers": 6,
+          "shared_with_seed": 2,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "25198644",
+          "title": "Electronic cigarettes: a friend or foe in tobacco control?",
+          "match": "oral health"
+        },
+        {
+          "pmid": "27444596",
+          "title": "Motivational interventions: The tobacco-using periodontal patient: role of the dental practitioner in tobacco cessation and periodontal disease management.",
+          "match": "periodontal diseases"
+        },
+        {
+          "pmid": "35735645",
+          "title": "Periodontal and Peri-Implant Health Status in Traditional vs. Heat-Not-Burn Tobacco and Electronic Cigarettes Smokers: A Systematic Review.",
+          "match": "periodontal disease"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Inflammation and oxidative stress",
+      "seed": "inflammation",
+      "papers": 493,
+      "accepted": [
+        {
+          "term": "inflammation",
+          "papers": 237,
+          "shared_with_seed": 237,
+          "neighbor_rank": null
+        },
+        {
+          "term": "cytokines",
+          "papers": 93,
+          "shared_with_seed": 32,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "interleukin-6",
+          "papers": 24,
+          "shared_with_seed": 12,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "oxidative stress",
+          "papers": 262,
+          "shared_with_seed": 74,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "inflammation mediators",
+          "papers": 27,
+          "shared_with_seed": 13,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "nf-kappa b",
+          "papers": 9,
+          "shared_with_seed": 4,
+          "neighbor_rank": 6
+        }
+      ],
+      "review": [
+        {
+          "term": "gene expression",
+          "papers": 27,
+          "shared_with_seed": 5,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "macrophages",
+          "papers": 42,
+          "shared_with_seed": 11,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "signal transduction",
+          "papers": 39,
+          "shared_with_seed": 11,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "23439796",
+          "title": "Chronic idiopathic neutrophilia in a smoker, relieved after smoking cessation with the use of electronic cigarette: a case report.",
+          "match": "inflammation"
+        },
+        {
+          "pmid": "24809892",
+          "title": "Comparative effects between electronic and cigarette smoke in human keratinocytes and epithelial lung cells.",
+          "match": "cytokines"
+        },
+        {
+          "pmid": "28960086",
+          "title": "Maternal E-Cigarette Exposure in Mice Alters DNA Methylation and Lung Cytokine Expression in Offspring.",
+          "match": "interleukin-6"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Cellular toxicity",
+      "seed": "cytotoxicity",
+      "papers": 90,
+      "accepted": [
+        {
+          "term": "cytotoxicity",
+          "papers": 65,
+          "shared_with_seed": 65,
+          "neighbor_rank": null
+        },
+        {
+          "term": "genotoxicity",
+          "papers": 25,
+          "shared_with_seed": 12,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "in vitro toxicity",
+          "papers": 7,
+          "shared_with_seed": 2,
+          "neighbor_rank": null
+        },
+        {
+          "term": "mutagenicity tests",
+          "papers": 12,
+          "shared_with_seed": 4,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "cell survival",
+          "papers": 91,
+          "shared_with_seed": 20,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "in vitro",
+          "papers": 28,
+          "shared_with_seed": 5,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "cell line",
+          "papers": 83,
+          "shared_with_seed": 15,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "cell cycle",
+          "papers": 7,
+          "shared_with_seed": 1,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "a549 cells",
+          "papers": 18,
+          "shared_with_seed": 3,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "dna damage",
+          "papers": 60,
+          "shared_with_seed": 10,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "epithelial cells",
+          "papers": 131,
+          "shared_with_seed": 17,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "24809892",
+          "title": "Comparative effects between electronic and cigarette smoke in human keratinocytes and epithelial lung cells.",
+          "match": "cytotoxicity"
+        },
+        {
+          "pmid": "28723166",
+          "title": "Automated 3-D Printed Arrays to Evaluate Genotoxic Chemistry: E-Cigarettes and Water Samples.",
+          "match": "genotoxicity"
+        },
+        {
+          "pmid": "27470133",
+          "title": "In vitro toxicity testing of cigarette smoke based on the air-liquid interface exposure: A review.",
+          "match": "in vitro toxicity"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Brain and development",
+      "seed": "brain",
+      "papers": 130,
+      "accepted": [
+        {
+          "term": "brain",
+          "papers": 100,
+          "shared_with_seed": 100,
+          "neighbor_rank": null
+        },
+        {
+          "term": "prefrontal cortex",
+          "papers": 10,
+          "shared_with_seed": 3,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "neurodevelopment",
+          "papers": 6,
+          "shared_with_seed": 4,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "neurons",
+          "papers": 11,
+          "shared_with_seed": 4,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "corpus striatum",
+          "papers": 5,
+          "shared_with_seed": 0,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "neurotoxicity",
+          "papers": 10,
+          "shared_with_seed": 2,
+          "neighbor_rank": null
+        },
+        {
+          "term": "neuroinflammation",
+          "papers": 7,
+          "shared_with_seed": 2,
+          "neighbor_rank": null
+        }
+      ],
+      "review": [
+        {
+          "term": "animals, newborn",
+          "papers": 18,
+          "shared_with_seed": 4,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "animals",
+          "papers": 831,
+          "shared_with_seed": 50,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "behavior, animal",
+          "papers": 28,
+          "shared_with_seed": 3,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "prenatal exposure delayed effects",
+          "papers": 86,
+          "shared_with_seed": 9,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "15986716",
+          "title": "Behavioral mechanisms underlying the link between smoking and drinking.",
+          "match": "brain"
+        },
+        {
+          "pmid": "35163155",
+          "title": "Increased Risky Choice and Reduced CHRNB2 Expression in Adult Male Rats Exposed to Nicotine Vapor.",
+          "match": "prefrontal cortex"
+        },
+        {
+          "pmid": "35026373",
+          "title": "Developmental nicotine exposure and masculinization of the rat preoptic area.",
+          "match": "neurodevelopment"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Burns and explosions",
+      "seed": "burns",
+      "papers": 86,
+      "accepted": [
+        {
+          "term": "burns",
+          "papers": 70,
+          "shared_with_seed": 70,
+          "neighbor_rank": null
+        },
+        {
+          "term": "explosions",
+          "papers": 49,
+          "shared_with_seed": 38,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "blast injuries",
+          "papers": 29,
+          "shared_with_seed": 20,
+          "neighbor_rank": 2
+        }
+      ],
+      "review": [
+        {
+          "term": "hand injuries",
+          "papers": 11,
+          "shared_with_seed": 9,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "facial injuries",
+          "papers": 8,
+          "shared_with_seed": 5,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "thigh",
+          "papers": 9,
+          "shared_with_seed": 9,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "electric power supplies",
+          "papers": 20,
+          "shared_with_seed": 17,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "burns, chemical",
+          "papers": 8,
+          "shared_with_seed": 5,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "leg injuries",
+          "papers": 6,
+          "shared_with_seed": 6,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "25799862",
+          "title": "[Electronic cigarettes - effects on health. Previous reports].",
+          "match": "burns"
+        },
+        {
+          "pmid": "27158079",
+          "title": "Electronic cigarette explosions involving the oral cavity.",
+          "match": "explosions"
+        },
+        {
+          "pmid": "26852563",
+          "title": "[Miscellaneous: penis transplants, malaria and electronic cigarettes].",
+          "match": "blast injuries"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "Poisoning",
+      "seed": "poison control centers",
+      "papers": 48,
+      "accepted": [
+        {
+          "term": "poison control centers",
+          "papers": 27,
+          "shared_with_seed": 27,
+          "neighbor_rank": null
+        },
+        {
+          "term": "poison centers",
+          "papers": 5,
+          "shared_with_seed": 4,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "poisoning",
+          "papers": 25,
+          "shared_with_seed": 7,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "poisons",
+          "papers": 6,
+          "shared_with_seed": 3,
+          "neighbor_rank": 5
+        }
+      ],
+      "review": [
+        {
+          "term": "child, preschool",
+          "papers": 70,
+          "shared_with_seed": 13,
+          "neighbor_rank": 3
+        },
+        {
+          "term": "infant",
+          "papers": 62,
+          "shared_with_seed": 9,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "databases, factual",
+          "papers": 24,
+          "shared_with_seed": 3,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "vomiting",
+          "papers": 9,
+          "shared_with_seed": 2,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "wounds and injuries",
+          "papers": 6,
+          "shared_with_seed": 0,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "24699766",
+          "title": "Notes from the field: calls to poison centers for exposures to electronic cigarettes--United States, September 2010-February 2014.",
+          "match": "poison control centers"
+        },
+        {
+          "pmid": "28824358",
+          "title": "Characteristics and outcomes of e-cigarette exposure incidents reported to 10 European Poison Centers: a retrospective data analysis.",
+          "match": "poison centers"
+        },
+        {
+          "pmid": "25199630",
+          "title": "Online electronic cigarette retailers can do more to prevent accidental poisonings.",
+          "match": "poisoning"
+        }
+      ]
+    },
+    {
+      "group": "Health outcomes and mechanisms",
+      "name": "COVID-19",
+      "seed": "covid-19",
+      "papers": 434,
+      "accepted": [
+        {
+          "term": "covid-19",
+          "papers": 431,
+          "shared_with_seed": 431,
+          "neighbor_rank": null
+        },
+        {
+          "term": "sars-cov-2",
+          "papers": 172,
+          "shared_with_seed": 169,
+          "neighbor_rank": 2
+        },
+        {
+          "term": "covid-19 testing",
+          "papers": 10,
+          "shared_with_seed": 10,
+          "neighbor_rank": 3
+        }
+      ],
+      "review": [
+        {
+          "term": "pandemics",
+          "papers": 184,
+          "shared_with_seed": 178,
+          "neighbor_rank": 1
+        },
+        {
+          "term": "coronavirus",
+          "papers": 13,
+          "shared_with_seed": 12,
+          "neighbor_rank": 4
+        },
+        {
+          "term": "coronavirus infections",
+          "papers": 25,
+          "shared_with_seed": 25,
+          "neighbor_rank": 5
+        },
+        {
+          "term": "pneumonia, viral",
+          "papers": 26,
+          "shared_with_seed": 25,
+          "neighbor_rank": 6
+        },
+        {
+          "term": "betacoronavirus",
+          "papers": 14,
+          "shared_with_seed": 14,
+          "neighbor_rank": 7
+        },
+        {
+          "term": "communicable disease control",
+          "papers": 30,
+          "shared_with_seed": 29,
+          "neighbor_rank": 8
+        }
+      ],
+      "examples": [
+        {
+          "pmid": "32158035",
+          "title": "Medicine's Challenges: Vaping and Coronavirus.",
+          "match": "covid-19"
+        },
+        {
+          "pmid": "34748720",
+          "title": "Combustible and Electronic Cigarette Exposures Increase ACE2 Activity and SARS-CoV-2 Spike Binding.",
+          "match": "sars-cov-2"
+        }
+      ]
+    }
+  ]
+}

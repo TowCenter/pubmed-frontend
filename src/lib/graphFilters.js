@@ -23,13 +23,17 @@ export function applyMerges(nodesIn, linksIn, groups) {
     const label = members[0].label;
     const cx = members.reduce((s, m) => s + (m.x || 0), 0) / members.length;
     const cy = members.reduce((s, m) => s + (m.y || 0), 0) / members.length;
-    const node = { id: g.id, label, name: g.name, x: cx, y: cy, degree: 0, merged: members.length };
+    const node = { id: g.id, label, name: g.name, x: cx, y: cy, degree: 0, merged: members.length, memberNames: members.map(m => m.name) };
     if (label === "Author") {
       // citations is a baked per-name total; take the max across variants
       // (same person, so summing would double-count). papers/coiOrgs/coiPapers
       // are recomputed from the merged, deduped edges below (so shared papers
       // across variants are counted once).
-      node.citations = Math.max(0, ...members.map((m) => m.citations || 0));
+      // Preview authors have disjoint publication sets by construction.
+      node.coi = members.some(m => m.coi);
+      node.citations = g.id.startsWith("merge:er-")
+        ? members.reduce((total,m) => total + (m.citations || 0),0)
+        : Math.max(0, ...members.map((m) => m.citations || 0));
       node.papers = 0;
       node.coiOrgs = 0;
       node.coiPapers = 0;
@@ -49,6 +53,7 @@ export function applyMerges(nodesIn, linksIn, groups) {
     const key = l.rel + "|" + s + "|" + t;
     const ex = lmap.get(key);
     if (ex) {
+      if (l.pmids) (ex.pmids ??= []).push(...l.pmids);
       if (l.rel === "DISCLOSED_COI") ex.weight = (ex.weight || 0) + (l.weight || 0);
       if (l.rel === "AUTHORED" && l.coi) ex.coi = true;
     } else {
@@ -56,6 +61,7 @@ export function applyMerges(nodesIn, linksIn, groups) {
         source: s,
         target: t,
         rel: l.rel,
+        ...(l.pmids ? {pmids:l.pmids.slice()} : {}),
         ...(l.rel === "DISCLOSED_COI" ? { weight: l.weight || 0 } : {}),
         ...(l.rel === "AUTHORED" ? { coi: !!l.coi } : {}),
       });
@@ -109,7 +115,16 @@ export function filterGraphByPapers(nodesIn, linksIn, keepPaper) {
   const disclosed = linksIn.filter((l) => l.rel === "DISCLOSED_COI" && authorIds.has(l.source));
   const orgIds = new Set(disclosed.map((l) => l.target));
 
-  const links = [...authored, ...disclosed];
+  const institutional = [];
+  for (const edge of linksIn) {
+    if (edge.rel === "FUNDED_BY" && keepPaperIds.has(edge.source)) institutional.push(edge);
+    if (edge.rel === "AFFILIATED_WITH" && authorIds.has(edge.source)) {
+      const pmids = edge.pmids.filter(id => keepPaperIds.has("p:" + id));
+      if (pmids.length) institutional.push({...edge, pmids});
+    }
+  }
+  for (const edge of institutional) orgIds.add(edge.target);
+  const links = [...authored, ...disclosed, ...institutional];
   const nodes = nodesIn
     .filter(
       (n) =>

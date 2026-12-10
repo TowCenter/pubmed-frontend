@@ -2,18 +2,22 @@
   // Tab 2 — COI network. Left: focused PMID->author->org graph (relationships).
   // Right: population scatter of all COI authors (impact vs everyone). Both are
   // driven by the same Author / Org / PMID filters. Static data, no Neo4j.
+  import { institutionsByPaper } from "../stores/institutionLinks.js";
+  import { addInstitutionLinks } from "../lib/institutionLinks.js";
   import { onMount } from "svelte";
-  import CoiNetwork from "../components/CoiNetwork.svelte";
+  import DisclosureReasons from "../components/DisclosureReasons.svelte";
+  import CoiNetwork from "../components/v1/CoiNetwork.svelte";
   import AuthorScatter from "../components/AuthorScatter.svelte";
-  import MultiSelect from "../components/MultiSelect.svelte";
+  import MultiSelect from "../components/v1/MultiSelect.svelte";
   // Author/Org/PMID selection is shared with the Semantic map view, so picking
   // a node here also highlights the matching articles there (and vice versa).
-  import { selAuthors, selOrgs, selPmids, clearSharedFilters, mapActivePmids } from "../stores/sharedFilters.js";
+  import { selAuthors, selOrgs, selPmids, clearSharedFilters, networkArticles, mapActivePmids } from "../stores/sharedFilters.js";
   // Node merges live in a shared store so the Semantic map view sees them too.
-  import { mergeGroups } from "../stores/merges.js";
+  import { mergeGroups, effectiveGroups, splitSuggestions } from "../stores/merges.js";
   // Which collection (e.g. "E-Cigs", "Creatine") the app is scoped to — shared
   // with the Semantic map view so switching it re-scopes both.
   import { selectedCollection } from "../stores/collectionFilter.js";
+  import { entityNames } from "../lib/columnValues.js";
   import { applyMerges, applyCollectionFilter, applyMapFilter } from "../lib/graphFilters.js";
 
   // Raw graph as loaded; the *rendered* graph is derived by applying the user's
@@ -89,6 +93,7 @@
 
   // Members are stored as raw node ids, so look-ups happen against the raw set.
   $: rawById = new Map(rawNodes.map((n) => [n.id, n]));
+  $: localById = new Map(collectionFiltered.nodes.map((n) => [n.id,n]));
 
   // Backfill memberNames on any legacy group saved before that field existed,
   // so the map can resolve variants → canonical without loading the graph.
@@ -100,14 +105,38 @@
     );
   }
 
+  const rawNames = new Map();
+  function collectionMemberIds(articles, institutions) {
+    const ids = new Set();
+    for (const row of articles) {
+      for (const name of entityNames(row.authors, rawNames)) ids.add("a:" + name);
+      for (const name of entityNames(row.coi_org, rawNames)) ids.add("o:" + name);
+    }
+    for (const row of institutions.values()) for (const name of row.organizations) ids.add("o:" + name);
+    return ids;
+  }
+  $: memberIds = collectionMemberIds($networkArticles, $institutionsByPaper);
+  $: localGroups = $effectiveGroups
+    .filter(g => !g.collection || g.collection === $selectedCollection)
+    .map(g => ({...g, members:g.members.filter(id => memberIds.has(id))}))
+    .filter(g => g.members.length >= 2);
+  $: localGroupIds = new Set(localGroups.map(g => g.id));
+  $: resetCombineDraft($selectedCollection);
+  function resetCombineDraft(collection) {
+    mergePick = [];
+    mergeName = "";
+    editing=null;
+  }
+
   let mergedNodes = [], mergedLinks = [];
-  $: ({ nodes: mergedNodes, links: mergedLinks } = applyMerges(rawNodes, rawLinks, $mergeGroups));
 
   let collectionFiltered = { nodes: [], links: [] };
-  $: collectionFiltered = applyCollectionFilter(mergedNodes, mergedLinks, $selectedCollection);
+  $: scopedGraph = applyCollectionFilter(rawNodes, rawLinks, $selectedCollection);
+  $: collectionFiltered = addInstitutionLinks(scopedGraph, $institutionsByPaper);
+  $: ({nodes:mergedNodes,links:mergedLinks} = applyMerges(collectionFiltered.nodes,collectionFiltered.links,localGroups));
 
   let nodes = [], links = [];
-  $: ({ nodes, links } = applyMapFilter(collectionFiltered.nodes, collectionFiltered.links, $mapActivePmids));
+  $: ({ nodes, links } = applyMapFilter(mergedNodes, mergedLinks, $mapActivePmids));
 
   // Indices rebuilt whenever the merged graph changes.
   let allAuthors = [], allPapers = [], coiAuthorsList = [];
@@ -142,6 +171,8 @@
     orgNames = [...oMap.keys()].sort();
     pmidList = allPapers.map((n) => n.name).sort();
   }
+
+  $: selectedEdges = selected ? links.filter(l => l.source === selected.id || l.target === selected.id) : [];
 
   // directly-selected node ids (drives the graph's focus)
   $: highlightIds = (() => {
@@ -199,13 +230,16 @@
   }
 
   // --- combine actions --------------------------------------------------------
-  $: mergeOptions = mergeMode === "Org" ? orgNames : authorNames;
+  $: mergeOptions = (mergeMode === "Org" ? orgNames : authorNames).filter(name => {
+    const id = (mergeMode === "Org" ? orgIdByName : authorIdByName).get(name);
+    return memberIds.has(id) || localGroupIds.has(id);
+  });
   const idForName = (name) => (mergeMode === "Org" ? orgIdByName : authorIdByName).get(name);
 
   function bestName(memberIds) {
     let best = "", bestDeg = -1;
     for (const id of memberIds) {
-      const n = rawById.get(id);
+      const n = localById.get(id);
       if (n && n.degree > bestDeg) { bestDeg = n.degree; best = n.name; }
     }
     return best;
@@ -219,36 +253,55 @@
   }
 
   function combine() {
-    const ids = mergePick.map(idForName).filter(Boolean);
+    const ids = mergePick.map(idForName).filter(id => memberIds.has(id) || localGroupIds.has(id));
     // Resolve to RAW member ids, absorbing any already-merged group re-picked.
     const rawMembers = new Set();
     const absorb = new Set();
-    const groupById = new Map($mergeGroups.map((g) => [g.id, g]));
+    const groupById = new Map(localGroups.map((g) => [g.id, g]));
     for (const id of ids) {
       const g = groupById.get(id);
       if (g) { absorb.add(g.id); for (const m of g.members) rawMembers.add(m); }
       else rawMembers.add(id);
     }
     if (rawMembers.size < 2) return;
+    $splitSuggestions=new Set([...$splitSuggestions,...[...absorb].filter(id=>!$mergeGroups.some(g=>g.id===id))]);
     const members = [...rawMembers];
-    const memberNames = members.map((id) => rawById.get(id)?.name).filter(Boolean);
+    const memberNames = members.map((id) => localById.get(id)?.name).filter(Boolean);
     const name = mergeName.trim() || bestName(members);
     const gid = "merge:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     $mergeGroups = [
       ...$mergeGroups.filter((g) => !absorb.has(g.id)),
-      { id: gid, name, label: mergeMode, members, memberNames },
+      { id: gid, name, label: mergeMode, members, memberNames, collection: $selectedCollection },
     ];
     mergePick = [];
     mergeName = "";
     selected = null; // the staged variant nodes no longer exist
   }
 
+  let editing = null, editedName = "", editedMembers = [];
+  function editGroup(group) {
+    editing=group;
+    editedName=group.name;
+    editedMembers=[...group.members];
+  }
+  function saveEdit() {
+    if (!editing || !editedName.trim() || editedMembers.length<2) return;
+    const original=editing;
+    const id=$mergeGroups.some(g=>g.id===original.id)?original.id:"merge:manual-"+crypto.randomUUID();
+    const group={id,label:original.label,collection:$selectedCollection,name:editedName.trim(),
+      members:[...editedMembers],memberNames:editedMembers.map(id=>id.slice(2))};
+    if (id!==original.id) $splitSuggestions=new Set([...$splitSuggestions,original.id]);
+    $mergeGroups=[...$mergeGroups.filter(g=>g.id!==id),group];
+    editing=null;
+  }
   function splitGroup(id) {
+    if (!$mergeGroups.some(g=>g.id===id)) $splitSuggestions=new Set([...$splitSuggestions,id]);
     $mergeGroups = $mergeGroups.filter((g) => g.id !== id);
     if (selected && selected.id === id) selected = null;
   }
 
   function addToCombine(n) {
+    if (!memberIds.has(n.id) && !localGroupIds.has(n.id)) return;
     setMode(n.label); // 'Org' or 'Author'
     mergePick = [...new Set([...mergePick, n.name])];
     showCombine = true;
@@ -257,9 +310,9 @@
 
 <div class="graph-view">
   <div class="controls">
-    <MultiSelect label="Author" items={authorNames} bind:selected={$selAuthors}
+    <MultiSelect label="Author" groups={localGroups.filter(g=>g.label==="Author")} items={authorNames} bind:selected={$selAuthors}
       placeholder="add author…" color="var(--cjr-blue)" />
-    <MultiSelect label="Organization" items={orgNames} bind:selected={$selOrgs}
+    <MultiSelect label="Organization" groups={localGroups.filter(g=>g.label==="Org")} items={orgNames} bind:selected={$selOrgs}
       placeholder="add org…" color="var(--cjr-accent)" />
     <MultiSelect label="PMID" items={pmidList} bind:selected={$selPmids}
       placeholder="add PMID…" color="#5a7a52" allowFreeText={true} />
@@ -276,7 +329,7 @@
         </span>
       {/if}
       <button class="combine-toggle" class:on={showCombine} on:click={() => (showCombine = !showCombine)}>
-        Combine nodes{#if $mergeGroups.length} · {$mergeGroups.length}{/if}
+        Combined nodes{#if localGroups.length} · {localGroups.length}{/if}
       </button>
     </div>
   </div>
@@ -290,7 +343,7 @@
         </div>
         <div class="combine-pick">
           <MultiSelect items={mergeOptions} bind:selected={mergePick}
-            placeholder={mergeMode === "Org" ? "search org variants (e.g. juul)…" : "search author variants…"}
+            placeholder={mergeMode === "Org" ? "search organization variants…" : "search author variants…"}
             color="var(--cjr-accent)" />
         </div>
         <input class="combine-name" bind:value={mergeName} placeholder="combined name (optional)" />
@@ -299,19 +352,30 @@
         </button>
       </div>
 
-      {#if $mergeGroups.length}
+      {#if localGroups.length}
         <div class="merge-list">
-          {#each $mergeGroups as g (g.id)}
+          {#each localGroups.filter(g=>g.label===mergeMode) as g (g.id)}
             <span class="merge-chip" class:author={g.label === "Author"}>
-              <b>{g.name}</b><em>{g.members.length}</em>
+              <button type="button" title="Edit combined node" on:click={()=>editGroup(g)}>{g.name} ×{g.members.length}</button>
               <button on:click={() => splitGroup(g.id)} title="Split back into variants" aria-label="Split">×</button>
             </span>
           {/each}
         </div>
       {/if}
+      {#if editing}
+        <fieldset>
+          <legend>Edit combined node</legend>
+          <label>Display name <input bind:value={editedName} /></label>
+          {#each editing.members as id}
+            <label><input type="checkbox" value={id} bind:group={editedMembers}/>{id.slice(2)}</label>
+          {/each}
+          <small>{editing.provisional ? "Suggested match. " : ""}{editing.reason || ""}</small>
+          <button disabled={!editedName.trim() || editedMembers.length<2} on:click={saveEdit}>Save</button>
+          <button on:click={()=>editing=null}>Cancel</button>
+        </fieldset>
+      {/if}
       <p class="combine-hint">
-        Pick the {mergeMode === "Org" ? "organization" : "author"} variants (e.g. type
-        “juul”), add 2 or more, optionally name the combined node, then Combine.
+        Pick the {mergeMode === "Org" ? "organization" : "author"} variants, add 2 or more, optionally name the combined node, then Combine.
         Merges are saved in your browser.
       </p>
     </div>
@@ -379,17 +443,23 @@
               <dt>COI organizations</dt><dd>{selected.coiOrgs}</dd>
               <dt>COI papers</dt><dd>{selected.coiPapers}</dd>
             {:else if selected.label === "Org"}
-              <dt>Authors disclosing COI</dt><dd>{selected.degree}</dd>
+              <dt>Authors disclosing COI</dt><dd>{selectedEdges.filter(l => l.rel === "DISCLOSED_COI").length}</dd>
+              {#if $institutionsByPaper.size}<dt>Affiliated authors</dt><dd>{selectedEdges.filter(l => l.rel === "AFFILIATED_WITH").length}</dd>
+              <dt>Papers funded</dt><dd>{selectedEdges.filter(l => l.rel === "FUNDED_BY").length}</dd>{/if}
             {:else}
-              <dt>COI-disclosing authors</dt><dd>{selected.degree}</dd>
+              <dt>COI-disclosing authors</dt><dd>{selectedEdges.filter(l => l.rel === "AUTHORED" && l.coi).length}</dd>
+              {#if $institutionsByPaper.size}<dt>Funders</dt><dd>{selectedEdges.filter(l => l.rel === "FUNDED_BY").length}</dd>{/if}
             {/if}
           </dl>
+          {#if $selectedCollection === "Energy Drinks"}
+            <DisclosureReasons node={selected} allowed={$mapActivePmids} articles={$networkArticles} expanded statements />
+          {/if}
           <div class="detail-actions">
             <button class="filter-btn" on:click={() => addFromDetail(selected)}>
               Focus this {selected.label === "Paper" ? "PMID" : selected.label.toLowerCase()}
             </button>
             {#if selected.label !== "Paper"}
-              <button class="filter-btn ghost" on:click={() => addToCombine(selected)}>Add to combine</button>
+              <button class="filter-btn ghost" disabled={!memberIds.has(selected.id) && !localGroupIds.has(selected.id)} on:click={() => addToCombine(selected)}>Add to combine</button>
             {/if}
             {#if selected.merged}
               <button class="filter-btn ghost" on:click={() => splitGroup(selected.id)}>Split</button>
@@ -402,6 +472,8 @@
 </div>
 
 <style>
+  fieldset label,fieldset small{display:block;margin:4px 0}
+  .merge-list{max-height:160px;overflow:auto}
   .graph-view { height: 100%; min-height: 0; display: flex; flex-direction: column; }
   .controls {
     flex: 0 0 auto; display: flex; gap: 14px; align-items: flex-start;
@@ -509,7 +581,7 @@
   /* Compact, translucent card pinned to the bottom-left over the (larger)
      network pane, so it stays out of the author-impact scatter on the right. */
   .detail {
-    position: absolute; bottom: 12px; left: 12px; width: 210px; z-index: 5;
+    position: absolute; bottom: 12px; left: 12px; width: min(340px, calc(100% - 52px)); z-index: 5;
     background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(4px);
     border: 1px solid var(--cjr-border); border-radius: 8px;
     padding: 10px 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);

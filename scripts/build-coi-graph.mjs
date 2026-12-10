@@ -31,6 +31,8 @@
  * Run:  node --env-file=.env scripts/build-coi-graph.mjs   (npm run build-coi-graph)
  */
 import fs from "node:fs";
+import { publishedCollections } from "./published-collections.mjs";
+import { refreshLayout } from "./refresh-layout.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -59,7 +61,14 @@ async function readData() {
     ssl: { ca, rejectUnauthorized: true },
   });
   try {
-    const q = (sql) => pool.query(sql).then((r) => r.rows);
+    const scope = `WITH article_collection AS MATERIALIZED (
+      SELECT ac.* FROM public.article_collection ac JOIN public.collection col USING(collection_id)
+      WHERE col.name = ANY($1::text[])
+    ), ids AS (SELECT DISTINCT article_id FROM article_collection),
+    article AS (SELECT a.* FROM public.article a JOIN ids USING(article_id)),
+    article_author AS (SELECT aa.* FROM public.article_author aa JOIN ids USING(article_id))
+    `;
+    const q = (sql) => pool.query(scope + sql, [publishedCollections]).then((r) => r.rows);
     const [coi, authorship, authorPapers, authorCites, papers, articleCollections] = await Promise.all([
       // author -> org COI on a specific paper, ';'-split into atomic orgs.
       q(`SELECT name, org, pmid
@@ -167,6 +176,9 @@ function buildGraph({ coi, authorship, papersByAuthor, citesByAuthor, titleByPmi
     return nodes.get(id);
   };
 
+  // Keep papers with no recorded relationships searchable by PMID.
+  for (const pmid of titleByPmid.keys()) ensurePaper(pmid);
+
   // 1) Full authorship: paper -> author for every paper by a COI author,
   //    including non-COI co-authors.
   for (const r of authorship) {
@@ -262,7 +274,9 @@ async function main() {
   // them genuinely disjoint.
   const coreLinks = links.filter((l) => coreIds.has(l.source) && coreIds.has(l.target));
   const extendedLinks = links.filter((l) => !coreIds.has(l.source) || !coreIds.has(l.target));
-  layout(coreNodes, coreLinks);
+  if(process.argv.includes("--reuse-layout") && fs.existsSync(OUT_CORE)){
+    refreshLayout(coreNodes,coreLinks,JSON.parse(fs.readFileSync(OUT_CORE,"utf8")).nodes,collideRadius);
+  } else layout(coreNodes, coreLinks);
   for (const n of nodes) {
     if (coreIds.has(n.id)) continue;
     n.x = (Math.random() - 0.5) * 50;

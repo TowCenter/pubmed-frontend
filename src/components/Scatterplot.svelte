@@ -13,14 +13,25 @@
   // shown via opacity.
   const DOT_COLOR = "#1f77b4";
 
+  import { anchorTopics, drawTopics, drawSemanticLabels } from "../lib/topicLabels.js";
+  export let topics = [];
+  export let energyMap = false;
+  let energyOpacity = 1;
+  export let consensusMode = false;
+  let showTopics = true;
+  $: anchors = topics.length ? anchorTopics(topics, data) : [];
   export let data = [];
+  export let topicColors = null;
+  let topicOpacity = 0.58;
+  function pointColor(d) {
+    return (d.isActive && d.groupColor) || topicColors?.byId.get(d.id) || (energyMap ? (anyFilterActive && d.isActive ? "#bc421c" : d.abstract?.trim() ? "#a49c8e" : "#d2d2cf") : DOT_COLOR);
+  }
   export let domainColumn = "";
   export let opacity = 1;
   /** When false, slider controls all points; when true, active=0.9 and inactive=slider */
   export let anyFilterActive = false;
   export let selectedValues = new Set();
   export let searchQuery = "";
-  export let highlightedData = [];
   export let startDate = null;
   export let endDate = null;
   export let hoveredData = null;
@@ -43,7 +54,6 @@
   let globalMouseUp = null;
   let didBoxSelectThisGesture = false;
 
-  $: highlightedSet = new Set(highlightedData.map((d) => d.id));
 
   let zoomBehavior;
   let canvasSel;
@@ -76,9 +86,12 @@
     $: xDomain = (xDomainRaw[0] === xDomainRaw[1])
       ? [xDomainRaw[0] - 1, xDomainRaw[1] + 1]
       : xDomainRaw;
+    $: fitScale = Math.min(innerWidth / (xDomain[1]-xDomain[0]+12), innerHeight / (yDomain[1]-yDomain[0]+12));
+    $: halfX = fitScale*(xDomain[1]-xDomain[0])/2;
+    $: halfY = fitScale*(yDomain[1]-yDomain[0])/2;
     $: xScale = scaleLinear()
       .domain(xDomain)
-      .range([0, innerWidth]);
+      .range(energyMap ? [innerWidth/2-halfX,innerWidth/2+halfX] : [0, innerWidth]);
     
     $: yDomainRaw = [min(data, d => d.y), max(data, d => d.y)];
     $: yDomain = (yDomainRaw[0] === yDomainRaw[1])
@@ -86,7 +99,7 @@
       : yDomainRaw;
     $: yScale = scaleLinear()
       .domain(yDomain)
-      .range([innerHeight, 0]);
+      .range(energyMap ? [innerHeight/2+halfY,innerHeight/2-halfY] : [innerHeight, 0]);
     
     // HiDPI setup and responsive sizing based on container element
     let dpr = 1;
@@ -120,14 +133,12 @@
       data.forEach(d => {
         // Use isActive and isHighlighted from filteredData
         ctx.beginPath();
-        ctx.arc(margin.left + xScale(d.x), margin.top + yScale(d.y), Math.max(0.5, radius / t.k), 0, Math.PI * 2);
-        // Active dots use their selection's group color (set per-point in the
-        // parent); everything else falls back to the shared base color.
-        ctx.fillStyle = (d.isActive && d.groupColor) ? d.groupColor : DOT_COLOR;
+        ctx.arc(margin.left + xScale(d.x), margin.top + yScale(d.y), energyMap ? Math.min(fitScale*.33, 5/t.k) : Math.max(0.5, radius / t.k), 0, Math.PI * 2);
+        ctx.fillStyle = pointColor(d);
         // Opacity: when no filter active, slider controls all; when filter active, active=0.9 and inactive=slider
         const alpha = Math.max(0, Math.min(1, opacity));
         const activeAlpha = 0.9;
-        const dotAlpha = anyFilterActive ? (d.isActive ? activeAlpha : alpha) : alpha;
+        const dotAlpha = anyFilterActive ? (d.isActive ? activeAlpha : alpha) : (energyMap ? energyOpacity : topicColors ? topicOpacity : alpha);
         ctx.globalAlpha = dotAlpha;
         ctx.fill();
         ctx.globalAlpha = .2; // reset for next operations
@@ -141,7 +152,7 @@
         const baseY = margin.top + yScale(selectedData.y);
         ctx.beginPath();
         ctx.arc(baseX, baseY, Math.max(0.5, (radius + 2) / t.k), 0, Math.PI * 2);
-        ctx.fillStyle = selectedData.groupColor || DOT_COLOR;
+        ctx.fillStyle = pointColor(selectedData);
         ctx.globalAlpha = 1;
         ctx.fill();
         ctx.strokeStyle = '#254c6f';
@@ -155,7 +166,7 @@
         const baseY = margin.top + yScale(hoveredData.y);
         ctx.beginPath();
         ctx.arc(baseX, baseY, Math.max(0.5, radius / t.k), 0, Math.PI * 2);
-        ctx.fillStyle = hoveredData.groupColor || DOT_COLOR;
+        ctx.fillStyle = pointColor(hoveredData);
         ctx.globalAlpha = 1;
         ctx.fill();
         ctx.strokeStyle = 'black';
@@ -212,6 +223,15 @@
       }
 
       ctx.restore();
+      if (showTopics && anchors.length) {
+        if (energyMap) {
+          ctx.save();
+          drawSemanticLabels(ctx, anchors, t, containerWidth, containerHeight,
+            p => margin.left+xScale(p.x), p => margin.top+yScale(p.y), p => p.isActive);
+          ctx.restore();
+        } else drawTopics(ctx, anchors, t, x => margin.left + xScale(x),
+          y => margin.top + yScale(y), containerWidth, containerHeight);
+      }
     }
     
   // Removed stale click handler from pre d3-zoom implementation
@@ -264,22 +284,23 @@
     }
 
     function handleMouseDown(event) {
+
       if (!event.shiftKey || event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
       const [wx, wy] = getMouseWorld(event);
       selectionBox = { x1: wx, y1: wy, x2: wx, y2: wy };
-      const onUp = (e) => {
+      const onUp = () => {
         window.removeEventListener('mouseup', onUp);
         globalMouseUp = null;
-        handleMouseUp(e);
+        handleMouseUp();
       };
       globalMouseUp = onUp;
       window.addEventListener('mouseup', onUp);
       draw();
     }
 
-    function handleMouseUp(event) {
+    function handleMouseUp() {
       if (!selectionBox) return;
       const box = selectionBox;
       selectionBox = null;
@@ -304,6 +325,7 @@
     }
 
     function handleClick(event) {
+
       const rect = canvas.getBoundingClientRect();
       const scaleX = containerWidth / rect.width;
       const scaleY = containerHeight / rect.height;
@@ -367,6 +389,7 @@
     }
     
     function handleMouseLeave() {
+
       hoveredData = lastHoveredData;
       draw();
     }
@@ -394,6 +417,7 @@
           return !e.ctrlKey && !e.metaKey;
         })
         .on('zoom', (event) => {
+
           t = event.transform;
           draw();
         });
@@ -401,6 +425,7 @@
   canvasSel.call(zoomBehavior);
       draw();
       return () => {
+        if (globalMouseUp) window.removeEventListener('mouseup', globalMouseUp);
         if (resizeObserver) resizeObserver.disconnect();
       };
     });
@@ -408,7 +433,7 @@
   // (Manual pan/zoom handlers removed in favor of d3-zoom)
     
     $: if (ctx) {
-        data, opacity, anyFilterActive, selectedValues, searchQuery, domainColumn, startDate, endDate, selectedData, selectedPointIds, impactHighlightIds; // Watch these props
+        energyMap, energyOpacity, topicColors, topicOpacity, anchors, showTopics, data, opacity, anyFilterActive, selectedValues, searchQuery, domainColumn, startDate, endDate, selectedData, selectedPointIds, impactHighlightIds; // Watch these props
         if (data.length) draw(); // Redraw when any of these change
     }
 
@@ -430,6 +455,22 @@
 </script>
 
 <div class="chart-container" bind:this={containerEl}>
+    <div class="topic-toggle">
+      {#if topics.length}
+        <label><input type="checkbox" bind:checked={showTopics} /> Topic labels</label>
+        {#if showTopics && consensusMode}<span>Consensus</span>{:else if showTopics}<span>{t.k < 1.65 ? "Overview" : t.k < 3.3 ? "Topics" : t.k < 6.5 ? "Subtopics" : "Detail"}</span>{/if}
+      {/if}
+    </div>
+    {#if topicColors}
+      <details class="topic-key" open>
+        <summary>Topic colors</summary>
+        {#each [...topicColors.groups] as [name,color] (name)}
+          <div><i style:background={color}></i>{name}</div>
+        {/each}
+        <div><i style:background="#a2adb6"></i>Tied or unmatched</div>
+        <p>Each dot shows the group with the most matching keywords. Selected authors and COI organizations use their filter colors.</p>
+      </details>
+    {/if}
     <div class="zoom-controls" aria-label="Zoom controls">
       <button class="zoom-btn" aria-label="Zoom in" title="Zoom in" on:click={zoomIn}>+</button>
       <button class="zoom-btn" aria-label="Zoom out" title="Zoom out" on:click={zoomOut}>−</button>
@@ -443,7 +484,8 @@
         min="0"
         max="1"
         step="0.01"
-        bind:value={opacity}
+        value={energyMap && !anyFilterActive ? energyOpacity : topicColors && !anyFilterActive ? topicOpacity : opacity}
+        on:input={e=>{if(energyMap && !anyFilterActive)energyOpacity=+e.target.value;else if(topicColors && !anyFilterActive)topicOpacity=+e.target.value;else opacity=+e.target.value;}}
       />
     </div>
     <canvas
@@ -477,6 +519,32 @@
       display: block;
     }
 
+    .topic-key {
+      position:absolute; z-index:22; padding:9px 12px; background:white;
+      font:12px/1.55 system-ui; color:#152a3a; border:1px solid #d6dce0;
+      border-radius:7px; box-shadow:0 2px 9px #152a3a18;
+    }
+
+    .topic-key { bottom:58px; left:12px; max-width:min(245px,65%); max-height:45%; overflow:auto; }
+    .topic-key summary { cursor:pointer; font-weight:600; }
+    .topic-key p { margin:6px 0 0; }
+    i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
+    .topic-toggle {
+      display:flex; gap:8px; align-items:center;
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      z-index: 20;
+      font: 600 12px system-ui;
+      background: white;
+      color: #112f48;
+      border: 1px solid var(--cjr-border);
+      border-radius: 6px;
+      padding: 7px;
+      cursor: pointer;
+    }
+    .topic-toggle input { vertical-align: middle; margin: 0 4px 1px 0; }
+    .topic-toggle span { color: #536879; }
     .zoom-controls {
       position: absolute;
       top: 12px;

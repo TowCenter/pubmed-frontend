@@ -1,4 +1,6 @@
 <script>
+  import DisclosureReasons from "./DisclosureReasons.svelte";
+  import { authorCanonical, orgCanonical, authorAliases, orgAliases } from "../stores/merges.js";
   import { createEventDispatcher } from 'svelte';
 
   const dispatch = createEventDispatcher();
@@ -10,21 +12,10 @@
   export let isPinned = false;
   export let descriptionOverride = null;
 
-  // Function to highlight search terms in text
-  function highlightText(text, query) {
-    if (!query || !text) return text;
+  import HighlightedText from "./HighlightedText.svelte";
+  import { articleUrl } from "../lib/articleText.js";
 
-    try {
-      // Try to use the query as a regex pattern
-      const regex = new RegExp(`(${query})`, 'gi');
-      return text.replace(regex, '<mark>$1</mark>');
-    } catch (e) {
-      // If regex is invalid, fall back to simple string search
-      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(`(${escapedQuery})`, 'gi');
-      return text.replace(regex, '<mark>$1</mark>');
-    }
-  }
+  $: titleUrl = hoveredData && articleUrl(hoveredData.url || hoveredData.link || hoveredData.href || hoveredData.permalink);
 
   /** PMIDs that exist in the loaded dataset (for filtering citing lists). */
   function pmidsInDataset() {
@@ -53,39 +44,7 @@
     return s.split(/[;,]/).map((x) => x.trim()).filter(Boolean);
   }
 
-  /**
-   * Build a per-author list with each author's disclosed COI organizations.
-   * Prefers the structured `authors_detail` JSON; falls back to splitting the
-   * flat `authors` string (no COI info) for older data.
-   */
-  function parseAuthorsDetail(raw, authorsFallback) {
-    if (raw != null && String(raw).trim() !== '') {
-      try {
-        const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        if (Array.isArray(arr)) {
-          return arr
-            .filter((a) => a && a.name)
-            .map((a) => ({
-              name: String(a.name).trim(),
-              coi: Array.isArray(a.coi)
-                ? [...new Set(
-                    a.coi
-                      .flatMap((c) => String(c).split(';'))
-                      .map((c) => c.trim())
-                      .filter(Boolean),
-                  )]
-                : [],
-            }));
-        }
-      } catch { /* fall through to flat list */ }
-    }
-    if (authorsFallback == null || String(authorsFallback).trim() === '') return [];
-    return String(authorsFallback)
-      .split(/[;]/)
-      .map((n) => n.trim())
-      .filter(Boolean)
-      .map((name) => ({ name, coi: [] }));
-  }
+  import { parseAuthorsDetail } from "../lib/columnValues.js";
 
   $: authorsDetail = parseAuthorsDetail(
     hoveredData && hoveredData.authors_detail,
@@ -114,29 +73,37 @@
         <span class="card-date">{hoveredData.date.toISOString().split('T')[0]}</span>
       {/if}
     </div>
-    {#if hoveredData.url || hoveredData.link || hoveredData.href || hoveredData.permalink}
+    {#if titleUrl}
       <a
-        href={hoveredData.url || hoveredData.link || hoveredData.href || hoveredData.permalink}
+        href={titleUrl}
         target="_blank"
         rel="noopener noreferrer"
         class="title-link"
       >
-        <h1>{@html highlightText(hoveredData.title, searchQuery)}</h1>
+        <h1><HighlightedText text={hoveredData.title} query={searchQuery} /></h1>
       </a>
     {:else}
-      <h1>{@html highlightText(hoveredData.title, searchQuery)}</h1>
+      <h1><HighlightedText text={hoveredData.title} query={searchQuery} /></h1>
     {/if}
     {#if authorsDetail.length}
       <div class="section">
         <p class="section-label">Authors &amp; disclosed COI</p>
         <ul class="author-tree">
-          {#each authorsDetail as author}
+          {#each authorsDetail as author (author)}
             <li class="author-node" class:has-coi={author.coi.length}>
-              <span class="author-name">{author.name}</span>
+              <span class="author-name">{$authorCanonical.get(author.name) || author.name}</span>
+              {#if $authorCanonical.has(author.name)}
+                <small class="source-name">×{$authorAliases.get($authorCanonical.get(author.name))?.length} · Extracted as {author.name}</small>
+              {/if}
               {#if author.coi.length}
                 <ul class="coi-list">
-                  {#each author.coi as org}
-                    <li class="coi-item" title="Disclosed conflict of interest">{org}</li>
+                  {#each author.coi as org (org)}
+                    <li class="coi-item" title="Disclosed conflict of interest">
+                      {$orgCanonical.get(org) || org}
+                      {#if $orgCanonical.has(org)}
+                        <small class="source-name">×{$orgAliases.get($orgCanonical.get(org))?.length} · Extracted as {org}</small>
+                      {/if}
+                    </li>
                   {/each}
                 </ul>
               {/if}
@@ -145,13 +112,18 @@
         </ul>
       </div>
     {/if}
+    {#if hoveredData.pmid && authorsDetail.some(a=>a.coi.length)}
+      <DisclosureReasons node={{label:"Paper",name:String(hoveredData.pmid)}} />
+    {/if}
+    {#if hoveredData.funding}<details class="section"><summary>Funding</summary>{hoveredData.funding}</details>{/if}
+    {#if hoveredData.affiliations}<details class="section"><summary>Author affiliations</summary>{hoveredData.affiliations}</details>{/if}
     {#if (hoveredData.keywords ?? hoveredData['mesh terms']) != null && (hoveredData.keywords ?? hoveredData['mesh terms']) !== ''}
       {@const terms = parseMeshTerms(hoveredData.keywords ?? hoveredData['mesh terms'])}
       {#if terms.length > 0}
         <div class="section">
           <p class="section-label">Keywords &amp; MeSH Terms</p>
           <div class="mesh-terms-tags">
-            {#each terms as term}
+            {#each terms as term, position (position)}
               <span class="mesh-tag">{term}</span>
             {/each}
           </div>
@@ -170,7 +142,7 @@
         {#if citedInDataset.length > 0}
           <p class="impact-sublabel">Citing PMIDs: {hoveredData.citationCount} total, {citedInDataset.length} in this dataset:</p>
           <div class="cited-pmids">
-            {#each citedInDataset.slice(0, 20) as pmid, i}
+            {#each citedInDataset.slice(0, 20) as pmid, i (i)}
               {#if i > 0}, {/if}
               <a
                 href="https://pubmed.ncbi.nlm.nih.gov/{pmid}"
@@ -199,7 +171,7 @@
     {/if}
     <div class="section section-abstract">
       <p class="section-label">Abstract</p>
-      <p class="article-text-content">{@html highlightText(hoveredData.abstract ?? hoveredData.text ?? '', searchQuery)}</p>
+      <p class="article-text-content"><HighlightedText text={hoveredData.abstract ?? hoveredData.text ?? ''} query={searchQuery} /></p>
     </div>
   {:else}
     <p class="placeholder-intro">Each dot represents an article. When the dots are closer together, the articles are similar in meaning.</p>
@@ -271,6 +243,7 @@
   }
 
   /* Author → disclosed-COI hierarchy (indented tree with connector lines). */
+  .source-name { display:block; color:var(--cjr-text-muted); font-size:11px; }
   .author-tree {
     list-style: none;
     margin: 0;

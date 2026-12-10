@@ -46,6 +46,7 @@ export function parseCitedByPmids(val) {
       parsed = JSON.parse(normalized);
     }
     if (Array.isArray(parsed)) return parsed.map((p) => String(p).trim()).filter(Boolean);
+    if (typeof parsed === "number" || typeof parsed === "string") return [String(parsed).trim()].filter(Boolean);
     return [];
   } catch {
     return s
@@ -54,3 +55,46 @@ export function parseCitedByPmids(val) {
       .filter(Boolean);
   }
 }
+
+// The export uses semicolons between entities. Commas are part of the name.
+export function entityNames(raw, canonical) {
+  const names = Array.isArray(raw) || String(raw ?? "").trim().startsWith("[")
+    ? (Array.isArray(raw) ? raw : parseColumnValueToItems(raw))
+    : String(raw ?? "").split(";");
+  return [...new Set(names.map(n => String(n).trim()).filter(Boolean)
+    .map(n => canonical.get(n) || n))];
+}
+
+/**
+   * Build a per-author list with each author's disclosed COI organizations.
+   * Prefers the structured `authors_detail` JSON; falls back to splitting the
+   * flat `authors` string (no COI info) for older data.
+   */
+  export function parseAuthorsDetail(raw, authorsFallback) {
+    if (raw != null && String(raw).trim() !== '') {
+      try {
+        const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (Array.isArray(arr)) {
+          return arr
+            .filter((a) => a && a.name)
+            .map((a) => ({
+              name: String(a.name).trim(),
+              coi: Array.isArray(a.coi)
+                ? [...new Set(
+                    a.coi
+                      .flatMap((c) => String(c).split(';'))
+                      .map((c) => c.trim())
+                      .filter(Boolean),
+                  )]
+                : [],
+            }));
+        }
+      } catch { /* fall through to flat list */ }
+    }
+    if (authorsFallback == null || String(authorsFallback).trim() === '') return [];
+    return String(authorsFallback)
+      .split(/[;]/)
+      .map((n) => n.trim())
+      .filter(Boolean)
+      .map((name) => ({ name, coi: [] }));
+  }

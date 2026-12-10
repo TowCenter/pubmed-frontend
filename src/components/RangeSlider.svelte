@@ -1,175 +1,123 @@
 <script>
-  import { createEventDispatcher } from 'svelte';
-  
+  import { createEventDispatcher } from "svelte";
+
   export let min = 0;
   export let max = 100;
   export let startValue;
   export let endValue;
-  
+  export let startText;
+  export let endText;
+
   const dispatch = createEventDispatcher();
-  
+
   let slider;
-  let isDragging = false;
-  let currentThumb = null;
-  let sliderRect = null;
-  let rangeWidth = 0; // Store width of range when dragging center
-  
+  let drag;
   $: startPercent = max > min ? ((startValue - min) / (max - min)) * 100 : 0;
   $: endPercent = max > min ? ((endValue - min) / (max - min)) * 100 : 100;
-  
-  function handleMouseDown(event, thumb) {
-    isDragging = true;
-    currentThumb = thumb;
-    sliderRect = slider.getBoundingClientRect();
-    
-    if (thumb === 'range') {
-      // Store the width of the range for maintaining during drag
-      rangeWidth = endValue - startValue;
+
+  function begin(event, thumb) {
+    if (drag || event.button !== 0 || max <= min) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag = {
+      thumb,
+      id: event.pointerId,
+      x: event.clientX,
+      start: startValue,
+      width: endValue - startValue,
+      rect: slider.getBoundingClientRect(),
+    };
+  }
+
+  function update(thumb, value) {
+    if (thumb === "range") {
+      startValue = Math.max(min, Math.min(max - drag.width, value));
+      endValue = startValue + drag.width;
+    } else if (thumb === "start") {
+      startValue = Math.max(min, Math.min(value, endValue));
+    } else {
+      endValue = Math.min(max, Math.max(value, startValue));
     }
-    
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+    if (thumb !== "end") dispatch("startChange", startValue);
+    if (thumb !== "start") dispatch("endChange", endValue);
   }
-  
-  function handleMouseMove(event) {
-    if (!isDragging) return;
-    
-    const percentage = Math.min(Math.max(0, (event.clientX - sliderRect.left) / sliderRect.width), 1);
-    const newValue = Math.round(percentage * (max - min) + min);
-    
-    if (currentThumb === 'start') {
-      startValue = Math.min(newValue, endValue);
-      dispatch('startChange', startValue);
-    } else if (currentThumb === 'end') {
-      endValue = Math.max(newValue, startValue);
-      dispatch('endChange', endValue);
-    } else if (currentThumb === 'range') {
-      // Move entire range, keeping width constant
-      let newStart = newValue - Math.floor(rangeWidth / 2);
-      let newEnd = newValue + Math.ceil(rangeWidth / 2);
-      
-      // Handle boundary conditions
-      if (newStart < min) {
-        newStart = min;
-        newEnd = min + rangeWidth;
-      }
-      
-      if (newEnd > max) {
-        newEnd = max;
-        newStart = max - rangeWidth;
-      }
-      
-      // Final boundary check
-      newStart = Math.max(min, newStart);
-      newEnd = Math.min(max, newEnd);
-      
-      // Update values and dispatch events
-      startValue = newStart;
-      endValue = newEnd;
-      dispatch('startChange', startValue);
-      dispatch('endChange', endValue);
-    }
+
+  function move(event) {
+    if (drag?.id !== event.pointerId || !drag.rect.width) return;
+    const scale = (max - min) / drag.rect.width;
+    const value =
+      drag.thumb === "range"
+        ? drag.start + (event.clientX - drag.x) * scale
+        : min + (event.clientX - drag.rect.left) * scale;
+    update(drag.thumb, Math.round(value));
   }
-  
-  function handleMouseUp() {
-    isDragging = false;
-    window.removeEventListener('mousemove', handleMouseMove);
-    window.removeEventListener('mouseup', handleMouseUp);
-  }
-  
-  // Touch support
-  function handleTouchStart(event, thumb) {
+
+  function keydown(event, thumb, current) {
+    const values = {
+      ArrowLeft: current - 1,
+      ArrowDown: current - 1,
+      ArrowRight: current + 1,
+      ArrowUp: current + 1,
+      Home: min,
+      End: max,
+    };
+    if (!Object.hasOwn(values, event.key)) return;
     event.preventDefault();
-    isDragging = true;
-    currentThumb = thumb;
-    sliderRect = slider.getBoundingClientRect();
-    
-    if (thumb === 'range') {
-      rangeWidth = endValue - startValue;
-    }
-    
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
-    window.addEventListener('touchend', handleTouchEnd);
-  }
-  
-  function handleTouchMove(event) {
-    event.preventDefault();
-    if (!isDragging) return;
-    
-    const touch = event.touches[0];
-    const percentage = Math.min(Math.max(0, (touch.clientX - sliderRect.left) / sliderRect.width), 1);
-    const newValue = Math.round(percentage * (max - min) + min);
-    
-    if (currentThumb === 'start') {
-      startValue = Math.min(newValue, endValue);
-      dispatch('startChange', startValue);
-    } else if (currentThumb === 'end') {
-      endValue = Math.max(newValue, startValue);
-      dispatch('endChange', endValue);
-    } else if (currentThumb === 'range') {
-      // Move entire range, keeping width constant
-      let newStart = newValue - Math.floor(rangeWidth / 2);
-      let newEnd = newValue + Math.ceil(rangeWidth / 2);
-      
-      // Handle boundary conditions
-      if (newStart < min) {
-        newStart = min;
-        newEnd = min + rangeWidth;
-      }
-      
-      if (newEnd > max) {
-        newEnd = max;
-        newStart = max - rangeWidth;
-      }
-      
-      // Final boundary check
-      newStart = Math.max(min, newStart);
-      newEnd = Math.min(max, newEnd);
-      
-      // Update values and dispatch events
-      startValue = newStart;
-      endValue = newEnd;
-      dispatch('startChange', startValue);
-      dispatch('endChange', endValue);
-    }
-  }
-  
-  function handleTouchEnd() {
-    isDragging = false;
-    window.removeEventListener('touchmove', handleTouchMove);
-    window.removeEventListener('touchend', handleTouchEnd);
+    update(thumb, values[event.key]);
   }
 </script>
 
-<div 
-  class="range-slider" 
+<div
+  class="range-slider"
   bind:this={slider}
   style="--start-percent: {startPercent}%; --end-percent: {endPercent}%;"
+  role="group"
+  aria-label="Publication date range"
+  on:pointermove={move}
+  on:lostpointercapture={(event) => {
+    if (drag?.id === event.pointerId) drag = null;
+  }}
 >
   <div class="track">
-    <div 
+    <div
       class="track-inner"
-      on:mousedown={(e) => handleMouseDown(e, 'range')}
-      on:touchstart={(e) => handleTouchStart(e, 'range')}
+      role="presentation"
+      on:pointerdown={(event) => begin(event, "range")}
     ></div>
   </div>
-  
   <div
     class="thumb start-thumb"
     style="left: {startPercent}%"
-    on:mousedown={(e) => handleMouseDown(e, 'start')}
-    on:touchstart={(e) => handleTouchStart(e, 'start')}
+    role="slider"
+    tabindex="0"
+    aria-label="Start date"
+    aria-valuemin={min}
+    aria-valuemax={endValue}
+    aria-valuenow={startValue}
+    aria-valuetext={startText}
+    on:keydown={(e) => keydown(e, "start", startValue)}
+    on:pointerdown={(e) => begin(e, "start")}
   ></div>
-  
   <div
     class="thumb end-thumb"
     style="left: {endPercent}%"
-    on:mousedown={(e) => handleMouseDown(e, 'end')}
-    on:touchstart={(e) => handleTouchStart(e, 'end')}
+    role="slider"
+    tabindex="0"
+    aria-label="End date"
+    aria-valuemin={startValue}
+    aria-valuemax={max}
+    aria-valuenow={endValue}
+    aria-valuetext={endText}
+    on:keydown={(e) => keydown(e, "end", endValue)}
+    on:pointerdown={(e) => begin(e, "end")}
   ></div>
 </div>
 
 <style>
+  .thumb,
+  .track-inner {
+    touch-action: none;
+  }
+
   .range-slider {
     position: relative;
     height: 20px;
@@ -177,7 +125,7 @@
     width: 100%;
     user-select: none;
   }
-  
+
   .track {
     position: absolute;
     width: 100%;
@@ -187,7 +135,7 @@
     top: 50%;
     transform: translateY(-50%);
   }
-  
+
   .track-inner {
     position: absolute;
     height: 100%;
@@ -197,11 +145,11 @@
     border-radius: 3px;
     cursor: grab;
   }
-  
+
   .track-inner:active {
     cursor: grabbing;
   }
-  
+
   .thumb {
     position: absolute;
     width: 12px;
@@ -214,19 +162,19 @@
     cursor: pointer;
     z-index: 2;
   }
-  
+
   .start-thumb {
     z-index: 3;
   }
-  
+
   .end-thumb {
     z-index: 3;
   }
-  
+
   .thumb:hover {
     box-shadow: 0 0 0 2px var(--cjr-blue-focus);
   }
-  
+
   .thumb:focus {
     outline: none;
     box-shadow: 0 0 0 2px var(--cjr-blue-focus);

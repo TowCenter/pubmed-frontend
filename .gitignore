@@ -40,3 +40,20 @@ public/collections.json
 public/coi-graph.json
 public/coi-graph-core.json
 public/coi-graph-extended.json
+public/scite-*.json
+public/disclosures-*.json
+
+.cache/ror/
+
+# Local secrets, research outputs and tool caches
+.env.*
+!.env.production
+!.env.example
+*.key
+*.p12
+.cache/
+output/
+__pycache__/
+*.py[cod]
+
+data/affiliation-lineage.json

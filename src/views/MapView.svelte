@@ -1,21 +1,72 @@
 <script>
-  import { onMount, tick } from "svelte";
+  import { possibleAuthors, possibleOrgs } from "../stores/connections.js";
+  import { onMount, onDestroy, tick } from "svelte";
   import Papa from "papaparse";
+  import {datasetResponse,rememberArticles} from "../lib/datasetCache.js";
+  import {streamArticles} from "../lib/streamArticles.js";
+  import { institutionsByPaper } from "../stores/institutionLinks.js";
   import Scatterplot from "../components/Scatterplot.svelte";
   import RangeSlider from "../components/RangeSlider.svelte";
   import DetailCard from "../components/DetailCard.svelte";
   import MultiSelect from "../components/MultiSelect.svelte";
   // Author/Org/PMID selection shared with the COI network view. Picking any of
   // these highlights the matching articles here and focuses the same nodes there.
-  import { selAuthors, selOrgs, selPmids, clearSharedFilters, mapActivePmids } from "../stores/sharedFilters.js";
+  import InstitutionSearch from "../components/InstitutionSearch.svelte";
+  import { institutionOptions, rankingFilter, institutionSearch, selAuthors, selOrgs, selPmids, clearSharedFilters, networkArticles, mapActivePmids } from "../stores/sharedFilters.js";
   // Variant → canonical name maps from nodes combined in the COI network view.
-  import { authorCanonical, orgCanonical } from "../stores/merges.js";
+  import { authorCanonical, orgCanonical, authorAliases, orgAliases, combinedEnabled } from "../stores/merges.js";
   // Which collection (e.g. "E-Cigs", "Creatine") the app is scoped to — shared
   // with the COI network view so switching it re-scopes both.
-  import { selectedCollection, ALL_COLLECTIONS } from "../stores/collectionFilter.js";
+  import { selectedCollection, ALL_COLLECTIONS, slugify } from "../stores/collectionFilter.js";
+  let dictionary = null;
+  import {paperColors} from "../lib/topicColors.js";
+  $: topicColors = dictionary ? paperColors(scopedData,dictionary) : null;
+  const useConsensus = new URLSearchParams(location.search).get("consensus") === "1";
+  $: consensusMode = useConsensus && $selectedCollection === "Creatine";
+  let topics = [];
+  let topicRequest;
+  let mapPositions = new Map();
+  $: energyMap = slugify($selectedCollection) === "energy-drinks";
+  $: plottedRows = energyMap && mapPositions.size ? filteredData.map(row => {
+    const point = mapPositions.get(String(row.pmid));
+    return point ? {...row, x: point.x, y: point.y} : row;
+  }) : filteredData;
+  async function loadTopics(slug) {
+    topicRequest?.abort();
+    topics = [];
+    mapPositions = new Map();
+    dictionary = null;
+    if (!["creatine", "e-cigs", "energy-drinks"].includes(slug)) return;
+    const controller = topicRequest = new AbortController();
+    try {
+      if (slug === "e-cigs" || slug === "creatine") {
+        fetch(import.meta.env.BASE_URL + "dictionary-" + slug + ".json", {signal: controller.signal})
+          .then(r => r.json()).then(d => {
+            if (!controller.signal.aborted && d.topics) dictionary = d;
+          }).catch(e => { if (!controller.signal.aborted) console.warn("Dictionary unavailable", e); });
+      }
+      if (slug === "energy-drinks") {
+        const result = await fetch(import.meta.env.BASE_URL + "map-points-energy-drinks.json", {signal: controller.signal});
+        if (result.ok) {
+          const points = await result.json();
+          if (controller.signal.aborted) return;
+          mapPositions = new Map(points.map(p => [p.pmid, {x:p.x, y:p.y}]));
+        }
+      }
+      const consensus = useConsensus && slug === "creatine";
+      const response = await fetch(import.meta.env.BASE_URL + (consensus ? "consensus-" : "topics-") + slug + ".json",
+        {signal: controller.signal});
+      if (!response.ok) throw new Error(response.statusText);
+      const labels = await response.json();
+      if (!controller.signal.aborted) topics = consensus ? labels.clusters.filter(c => c.eligible) : labels;
+    } catch (error) {
+      if (!controller.signal.aborted) console.warn("Topic labels unavailable", error);
+    }
+  }
+  $: loadTopics(slugify($selectedCollection));
   import { schemeTableau10 } from "d3-scale-chromatic";
   import { resolveDataUrl } from "../lib/dataUrl.js";
-  import { parseColumnValueToItems, rowValuesForColumn, parseCitedByPmids } from "../lib/columnValues.js";
+  import { entityNames, parseColumnValueToItems, rowValuesForColumn, parseCitedByPmids } from "../lib/columnValues.js";
   import { parseSearchQuery, evalSearchQuery, searchHaystack } from "../lib/searchQuery.js";
 
   let resolvedDataUrl = "";
@@ -34,19 +85,19 @@
     allDates = [];
   let startDateIndex = 0;
   let endDateIndex = 0;
-  let isPlaying = false;
-  let playInterval = null;
-  let highlightedData = [];
-
   let searchQuery = "";
   let highlightSearchQuery = "";
   // Which fields the search box's boolean query runs against. "keywords" covers
   // both author keywords and MeSH-style indexed terms — the DB keeps them in one
   // combined column, there's no separate MeSH field to split out.
+  import { institutionMatcher } from "../lib/institutionSearch.js";
+  $: institutionMatch = institutionMatcher($institutionSearch,$institutionOptions);
   const SEARCH_FIELD_DEFS = [
     { key: "title", label: "Title", get: (d) => d.title },
     { key: "abstract", label: "Abstract", get: (d) => d.abstract ?? d.text },
     { key: "keywords", label: "Keywords / MeSH", get: (d) => d.keywords },
+    { key: "funding", label: "Funding", get: d => d.funding },
+    { key: "affiliations", label: "Affiliation", get: d => d.affiliations },
   ];
   let searchFields = new Set(SEARCH_FIELD_DEFS.map((f) => f.key));
   /** "filter" = remove non-matching rows entirely; "highlight" = dim them, like the other filters below. */
@@ -113,18 +164,6 @@
     "collections",
   ]);
 
-  // Friendlier labels for the "Highlight by column" dropdown (falls back to the
-  // raw column name for anything not listed).
-  const COLUMN_LABELS = {
-    coi_org: "COI organization",
-    affiliations: "Affiliation",
-    funding: "Funding",
-    authors: "Author",
-    keywords: "Keyword",
-    journal: "Journal",
-  };
-  const columnLabel = (c) => COLUMN_LABELS[c] || c;
-
   // Example queries surfaced under the search box as quick-fill chips.
   const SEARCH_EXAMPLES = ["pregnancy", "lung injury", "students"];
   const IMPACT_HIGH = "High (10+)";
@@ -176,7 +215,7 @@
   // Keep highlight values in sync with Color by column (so reset and column change always show correct list)
   $: if (domainColumn && searchFilteredData && searchFilteredData.length) {
     uniqueValues = [
-      ...new Set(searchFilteredData.flatMap((d) => parseColumnValueToItems(d[domainColumn]))),
+      ...new Set(searchFilteredData.flatMap((d,i) => domainColumn === "authors" ? authorItems[i] : domainColumn === "coi_org" ? orgItems[i] : parseColumnValueToItems(d[domainColumn]))),
     ].sort((a, b) => String(a).localeCompare(String(b)));
   } else {
     uniqueValues = [];
@@ -187,11 +226,13 @@
   // author/coi_org values and PMIDs match the COI network's node names exactly,
   // so a selection made in either view resolves in the other.
   // Resolve a raw author/org name to its canonical (combined) name, if merged.
-  $: canonAuthor = (name) => $authorCanonical.get(name) || name;
-  $: canonOrg = (name) => $orgCanonical.get(name) || name;
+  $: authorItems = searchFilteredData.map(d => entityNames(d.authors, $authorCanonical));
+  $: orgItems = searchFilteredData.map(d => entityNames(d.coi_org, $orgCanonical));
 
+  $: linkedOrgs = searchFilteredData.map((d,i) => [...new Set([...orgItems[i],
+    ...Array.from($institutionsByPaper.get(String(d.pmid))?.organizations || [], n => $orgCanonical.get(n) || n)])]);
   $: linkedOrgOptions = searchFilteredData.length
-    ? [...new Set(searchFilteredData.flatMap((d) => parseColumnValueToItems(d.coi_org)).map(canonOrg))].sort(
+    ? [...new Set(linkedOrgs.flat())].sort(
         (a, b) => String(a).localeCompare(String(b)),
       )
     : [];
@@ -225,14 +266,8 @@
   $: topAuthors = searchFilteredData.length
     ? (() => {
         const counts = new Map();
-        for (const d of searchFilteredData) {
-          const seen = new Set();
-          for (const raw of parseColumnValueToItems(d.authors)) {
-            const a = canonAuthor(raw);
-            if (seen.has(a)) continue;
-            seen.add(a);
-            counts.set(a, (counts.get(a) || 0) + 1);
-          }
+        for (const names of authorItems) {
+          for (const name of names) counts.set(name, (counts.get(name) || 0) + 1);
         }
         return [...counts.entries()]
           .map(([name, count]) => ({ name, count }))
@@ -266,6 +301,10 @@
     return `${v.toFixed(dp)} ${units[i]}`;
   }
 
+  const articleRequest=new AbortController();
+  onDestroy(()=>{
+    articleRequest.abort();
+  });
   onMount(async () => {
     try {
       loadError = "";
@@ -280,70 +319,43 @@
       resolvedDataUrl = resolveDataUrl(window.location.search, import.meta.env, $selectedCollection);
       const isZipFile = resolvedDataUrl.toLowerCase().endsWith('.zip');
 
-      const response = await fetch(resolvedDataUrl, {
-        mode: "cors",
-        cache: "no-store",
-      });
+      const page=new URL(location.href);
+      const refresh=page.searchParams.get('refreshData')==='1';
+      if(refresh){
+        page.searchParams.delete('refreshData');
+        history.replaceState(history.state,'',page.href);
+      }
+      const {response,memory}=await datasetResponse(resolvedDataUrl,{signal:articleRequest.signal,refresh,articles:true});
+      if(memory){
+        columns=memory.columns;
+        publishRows(memory.rows);
+        loadPhase="idle";
+        return;
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       loadError = "";
       const len = response.headers.get("content-length");
       loadTotal = len ? parseInt(len, 10) : 0;
 
-      let dataBytes;
-      if (response.body && response.body.getReader) {
-        const reader = response.body.getReader();
-        const chunks = [];
-        let received = 0;
-        // Stream and accumulate while reporting progress
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          received += value.byteLength;
-          loadBytes = received;
-          if (loadTotal) {
-            loadProgress = Math.round((received / loadTotal) * 100);
-          }
-        }
-        const full = new Uint8Array(received);
-        let offset = 0;
-        for (const c of chunks) {
-          full.set(c, offset);
-          offset += c.byteLength;
-        }
-        dataBytes = full;
+      if (!isZipFile && response.body?.getReader) {
+        await parseData(response,true);
       } else {
-        // Fallback without streaming/progress
-        const arrayBuffer = await response.arrayBuffer();
-        dataBytes = new Uint8Array(arrayBuffer);
+        let text;
+        if(isZipFile){
+          const bytes=await response.arrayBuffer();
+          loadPhase="unzipping";
+          await tick();
+          const {default:JSZip}=await import("jszip");
+          const zip=await JSZip.loadAsync(bytes);
+          const entry=Object.values(zip.files).find(f=>!f.dir && f.name.toLowerCase().endsWith(".csv"));
+          if(!entry)throw Error("No CSV file found in ZIP archive");
+          text=await entry.async("text");
+        } else text=await response.text();
+        loadPhase="parsing";
+        await parseData(text);
       }
-
-      let csvText = "";
-      if (isZipFile) {
-        loadPhase = "unzipping";
-        await tick();
-
-        const { default: JSZip } = await import("jszip"); // lazy: keeps jszip out of the main bundle
-        const zip = new JSZip();
-        const zipContent = await zip.loadAsync(dataBytes);
-
-        const csvFile = Object.keys(zipContent.files).find(
-          (name) => name.toLowerCase().endsWith(".csv") && !zipContent.files[name].dir,
-        );
-
-        if (!csvFile) {
-          throw new Error("No CSV file found in ZIP archive");
-        }
-
-        csvText = await zipContent.files[csvFile].async("text");
-      } else {
-        csvText = new TextDecoder().decode(dataBytes);
-      }
-
-      loadPhase = "parsing";
-      await tick();
-      await parseData(csvText);
+      rememberArticles(resolvedDataUrl,response.headers.get("etag"),data,columns);
       loadPhase = "idle";
     } catch (err) {
       loadError = err?.message || String(err);
@@ -351,9 +363,7 @@
       isLoading = false;
     }
 
-    return () => {
-      if (playInterval) clearInterval(playInterval);
-    };
+
   });
 
   // True when the date slider spans the entire range (no date narrowing).
@@ -367,9 +377,9 @@
     // Determine if any filter is active
     const hasSelection =
       selectedValues.size > 0 && selectedValues.size < uniqueValues.length;
-    anyFilterActive = !fullDateRange || hasSelection || hasLinkedFilter || searchHighlightActive;
+    anyFilterActive = !fullDateRange || hasSelection || hasLinkedFilter || searchHighlightActive || Boolean(institutionMatch || $rankingFilter);
 
-    filteredData = searchFilteredData.map((d) => {
+    filteredData = searchFilteredData.map((d, rowIndex) => {
       // Undated articles (date === null) can't be placed on the timeline, so
       // they only pass while the slider spans the full range.
       const inDateRange = !d.date
@@ -379,7 +389,7 @@
       let inSelection = true;
       if (hasSelection && selectedValues.size > 0) {
         const raw = d[domainColumn];
-        const rowValues = rowValuesForColumn(raw);
+        const rowValues = domainColumn === "authors" ? authorItems[rowIndex] : domainColumn === "coi_org" ? orgItems[rowIndex] : rowValuesForColumn(raw);
         if (highlightMatchMode === "or") {
           inSelection = rowValues.some((v) => selectedValues.has(v));
         } else {
@@ -401,7 +411,7 @@
       let groupColor = null;
       if (hasLinkedFilter) {
         if (inLinked && selAuthorsSet.size > 0) {
-          const items = parseColumnValueToItems(d.authors).map(canonAuthor);
+          const items = authorItems[rowIndex];
           inLinked = items.some((a) => selAuthorsSet.has(a));
           if (inLinked) {
             const hit = $selAuthors.find((a) => items.includes(a));
@@ -409,7 +419,7 @@
           }
         }
         if (inLinked && selOrgsSet.size > 0) {
-          const items = parseColumnValueToItems(d.coi_org).map(canonOrg);
+          const items = linkedOrgs[rowIndex];
           inLinked = items.some((o) => selOrgsSet.has(o));
           if (inLinked && !groupColor) {
             const hit = $selOrgs.find((o) => items.includes(o));
@@ -422,7 +432,8 @@
         }
       }
 
-      const passes = inDateRange && inSelection && inSearch && inLinked;
+      const inInstitutions = (!institutionMatch || institutionMatch(d)) && (!$rankingFilter || $rankingFilter.ids.has(String(d.pmid)));
+      const passes = inDateRange && inSelection && inSearch && inLinked && inInstitutions;
       return {
         ...d,
         isActive: anyFilterActive ? passes : true,
@@ -430,7 +441,7 @@
         groupColor: passes ? groupColor : null,
         // Excludes the linked Author/Org/PMID selection on purpose — see
         // mapActivePmids below.
-        matchesMapFilters: inDateRange && inSelection && inSearch,
+        matchesMapFilters: inDateRange && inSelection && inSearch && inInstitutions,
       };
     });
 
@@ -441,6 +452,7 @@
   // collection scope and a search in "filter" mode are already baked into
   // filteredData itself (via scopedData/searchFilteredData), so this set
   // reflects those too.
+  $: networkArticles.set(scopedData);
   $: mapActivePmids.set(
     new Set(
       filteredData
@@ -453,28 +465,12 @@
   // Use actual max date from data instead of arbitrary cap
   $: maxAllowedIndex = allDates.length > 0 ? allDates.length - 1 : 0;
 
-  /**
-   * Stream-parse CSV data into `data`.
-   * Accepts a File/Blob (read in async chunks — no giant intermediate string,
-   * no main-thread freeze) or a raw CSV string. Rows are processed as each
-   * chunk arrives rather than buffering the whole file first.
-   */
-  function parseData(input) {
-    return new Promise((resolve, reject) => {
-      data = [];
-      columns = [];
-      parsedRows = 0;
-      loadError = "";
-      let headerCaptured = false;
-
-      Papa.parse(input, {
-        header: true,
-        skipEmptyLines: true,
-        // Note: transformHeader is a function, so this must NOT run in a worker
-        // (Papa postMessages the config to the worker and functions can't be cloned).
-        transformHeader: (header) => header.trim().toLowerCase(),
-        chunkSize: 5 * 1024 * 1024, // 5 MB slices → stream + yield between chunks
-        chunk: (results) => {
+  // Publish the rows once so every incoming chunk doesn't rebuild the map.
+  async function parseData(input,stream=false) {
+      const pending=[];
+      let headerCaptured=false;
+      parsedRows=0;
+      const chunk=results=>{
           if (!headerCaptured && results.meta && results.meta.fields) {
             columns = results.meta.fields;
             headerCaptured = true;
@@ -497,20 +493,32 @@
             const citationCount = citedByPmids.length;
             const impactBucket =
               citationCount >= 10 ? IMPACT_HIGH : citationCount >= 1 ? IMPACT_MEDIUM : IMPACT_NONE;
-            data.push({
-              ...d,
+            pending.push(Object.assign(d,{
               x: numX,
               y: numY,
               date,
-              id: data.length,
+              id: pending.length,
               citationCount,
               citedByPmids,
               impact: impactBucket,
-            });
+            }));
           }
-          parsedRows = data.length; // drives the live "parsed N rows" label
-        },
-        complete: () => {
+          parsedRows = pending.length; // drives the live "parsed N rows" label
+      };
+      if(stream){
+        await streamArticles(input,chunk,bytes=>{
+          loadBytes=bytes;
+          if(loadTotal)loadProgress=Math.min(100,Math.round(100*bytes/loadTotal));
+        });
+      } else {
+        Papa.parse(input,{header:true,skipEmptyLines:true,transformHeader:h=>h.trim().toLowerCase(),chunkSize:5*1024*1024,chunk});
+      }
+      if (pending.some(r=>r.impact!=null)) columns=[...columns,"impact"];
+      publishRows(pending);
+  }
+
+  function publishRows(pending){
+      data=pending;
           if (data.length === 0) {
             loadError =
               "CSV parsed successfully, but no valid rows were found. Please ensure your file contains valid x, y, and date columns.";
@@ -525,23 +533,8 @@
           endDateIndex = allDates.length - 1;
           updateDateIndices();
           selectedPointIds = new Set();
-          if (data.some((r) => r.impact != null)) columns = [...columns, "impact"];
-          data = data.slice();
-          resolve();
-        },
-        error: (error) => {
-          loadError = error?.message || String(error);
-          console.error("Papa Parse error:", error);
-          reject(error);
-        },
-      });
-    });
-  }
 
-  function handleDomainChange(event) {
-    domainColumn = event.target.value;
-    selectedValues = new Set();
-    highlightSearchQuery = "";
+
   }
 
   function handleSelectionChange(event) {
@@ -556,22 +549,10 @@
     const allSelected = newSelected.size === uniqueValues.length;
     if (allSelected || newSelected.size === 0) {
       selectedValues = new Set();
-      highlightedData = [];
     } else {
       selectedValues = newSelected;
       if (newSelected.size > 0) opacity = 0.05;
-      highlightedData = data.filter((d) => {
-        const rowValues = parseColumnValueToItems(d[domainColumn]);
-        const match =
-          highlightMatchMode === "or"
-            ? rowValues.some((v) => selectedValues.has(v))
-            : [...selectedValues].every((v) => rowValues.includes(v));
-        const inDateRange = !d.date
-          ? fullDateRange
-          : (!startDate || d.date >= startDate) &&
-            (!endDate || d.date <= endDate);
-        return match && inDateRange;
-      });
+
     }
   }
 
@@ -664,71 +645,27 @@
     a.download = "pmids.txt";
     a.click();
     URL.revokeObjectURL(url);
-    try {
-      navigator.clipboard.writeText(text);
-    } catch (_) {}
+    // The downloaded file remains available when clipboard access is denied.
+    navigator.clipboard?.writeText(text).catch(() => {});
   }
 
   function clearPointSelection() {
     selectedPointIds = new Set();
   }
 
-  function shiftDateRange(days) {
-    const rangeDuration = endDateIndex - startDateIndex;
-    let newStartIndex = startDateIndex + days;
-    let newEndIndex = endDateIndex + days;
-
-    // Handle boundary conditions
-    if (newStartIndex < 0) {
-      newStartIndex = 0;
-      newEndIndex = Math.min(rangeDuration, allDates.length - 1);
-    }
-
-    if (newEndIndex >= allDates.length) {
-      newEndIndex = allDates.length - 1;
-      newStartIndex = Math.max(0, newEndIndex - rangeDuration);
-    }
-
-    startDateIndex = newStartIndex;
-    endDateIndex = newEndIndex;
-    updateSelectedDates(startDateIndex, endDateIndex, true);
-  }
-
-  function togglePlayPause() {
-    if (isPlaying) {
-      clearInterval(playInterval);
-      isPlaying = false;
-    } else {
-      isPlaying = true;
-      playInterval = setInterval(() => {
-        if (endDateIndex >= allDates.length - 1) {
-          clearInterval(playInterval);
-          isPlaying = false;
-          return;
-        }
-        shiftDateRange(1);
-      }, 500);
-    }
-  }
-
   function resetFilters() {
-    // Stop playback if running
-    if (isPlaying && playInterval) {
-      clearInterval(playInterval);
-      isPlaying = false;
-    }
-
     // Reset to no color-by column
     domainColumn = "";
 
     // Clear selection and highlights
     selectedValues = new Set();
-    highlightedData = [];
     selectedPointIds = new Set();
 
     // Clear the shared Author / Org / PMID selection (also clears it in the network view)
     clearSharedFilters();
 
+    $rankingFilter=null;
+    $institutionSearch = {funding:[],affiliations:[]};
     // Reset search
     searchQuery = "";
     highlightSearchQuery = "";
@@ -786,7 +723,7 @@
         </div>
         <p class="filter-hint">AND / OR, parentheses to group, "quotes" for an exact phrase.</p>
         <div class="search-fields" role="group" aria-label="Search in">
-          {#each SEARCH_FIELD_DEFS as f}
+          {#each SEARCH_FIELD_DEFS as f (f.key)}
             <label class="filter-checkbox search-field-checkbox">
               <input
                 type="checkbox"
@@ -804,7 +741,7 @@
         </div>
         <div class="search-examples">
           <span class="search-examples-label">Try:</span>
-          {#each SEARCH_EXAMPLES as ex}
+          {#each SEARCH_EXAMPLES as ex (ex)}
             <button type="button" class="search-example" on:click={() => (searchQuery = ex)}>{ex}</button>
           {/each}
         </div>
@@ -838,7 +775,7 @@
                 class="filter-select filter-multi-select"
                 on:change={handleSelectionChange}
               >
-                {#each filteredUniqueValues as item}
+                {#each filteredUniqueValues as item (item)}
                   <option value={item} selected={selectedValues.has(item)}>{item}</option>
                 {/each}
               </select>
@@ -849,11 +786,13 @@
 
       <section class="filter-section filter-section-linked">
         <div class="linked-fields">
-          <MultiSelect label="Author" items={authorOptionsByCount} meta={authorCountMap}
+          <label class="filter-checkbox"><input type="checkbox" bind:checked={$combinedEnabled} /> Combine possible matches</label>
+          <MultiSelect label="Author" connections={$possibleAuthors} aliases={$authorAliases} items={authorOptionsByCount} meta={authorCountMap}
             bind:selected={$selAuthors} placeholder="add author…" color="var(--cjr-blue)"
             colors={authorColors} />
-          <MultiSelect label="COI organization" items={linkedOrgOptions} bind:selected={$selOrgs}
+          <MultiSelect label="COI organization" connections={$possibleOrgs} aliases={$orgAliases} items={linkedOrgOptions} bind:selected={$selOrgs}
             placeholder="add org…" color="var(--cjr-accent)" colors={orgColors} />
+          <InstitutionSearch />
           <MultiSelect label="PMID" items={linkedPmidOptions} bind:selected={$selPmids}
             placeholder="add PMID…" color="#5a7a52" allowFreeText={true} />
         </div>
@@ -863,6 +802,8 @@
         <span class="filter-label">Date range</span>
         <div class="filter-date-wrap">
           <RangeSlider
+            startText={formatDateInput(startDate)}
+            endText={formatDateInput(endDate)}
             min={0}
             max={maxAllowedIndex}
             bind:startValue={startDateIndex}
@@ -914,13 +855,16 @@
     <div class="scatterplot-container">
       {#if filteredData.length}
         <Scatterplot
-          data={filteredData}
+          data={plottedRows}
+          {energyMap}
+          {topics}
+          {consensusMode}
+          {topicColors}
           {domainColumn}
           {selectedValues}
           bind:opacity
           {anyFilterActive}
           {searchQuery}
-          {highlightedData}
           {startDate}
           {endDate}
           {impactHighlightIds}
@@ -932,7 +876,7 @@
         <div class="progress-wrap">
           <div class="progress-header">
             {#if loadPhase === "downloading"}
-              Downloading {resolvedDataUrl.toLowerCase().endsWith('.zip') ? 'ZIP' : 'CSV'}...
+              Loading articles{parsedRows ? " · "+parsedRows.toLocaleString()+" parsed" : "…"}
             {:else if loadPhase === "unzipping"}
               Unzipping...
             {:else if loadPhase === "parsing"}
@@ -971,6 +915,15 @@
 
     <!-- Right Panel for Speech Details -->
     <div class="detail-panel">
+      {#if consensusMode && !displayedData}
+        <div style="padding: 20px; line-height: 1.55">
+          <strong>{topics.length} consensus labels</strong>
+          <p>Each label marks a concentration of papers sharing a recurring keyword group. Zoom in to separate overlapping labels.</p>
+          <p>Labels use the full collection. Paper colors use the separate topic dictionary.</p>
+          <a href={import.meta.env.BASE_URL + "discovery-creatine.html?consensus"} target="_blank" rel="noreferrer">Inspect cluster evidence</a>
+          <p>Hover over a paper to read its details.</p>
+        </div>
+      {:else}
       <DetailCard
         hoveredData={displayedData}
         {data}
@@ -979,6 +932,7 @@
         isPinned={!!selectedData}
         on:unpin={() => selectedData = null}
       />
+      {/if}
     </div>
   </div>
 </div>

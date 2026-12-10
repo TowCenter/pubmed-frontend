@@ -1,4 +1,5 @@
 <script>
+  import { resolutionPreview, effectiveGroups, mergeGroups } from "./stores/merges.js";
   import { onMount } from "svelte";
   import MapView from "./views/MapView.svelte";
   import GraphView from "./views/GraphView.svelte";
@@ -9,16 +10,16 @@
 
   const TABS = [
     { id: "map", label: "Semantic map" },
-    { id: "graph", label: "COI network" },
+    { id: "graph", label: "Network" },
   ];
 
-  let activeTab = "map";
+  let activeTab = /[?&](combined|network)(=|&|$)/.test(location.search) ? "graph" : "map";
   // Mount heavy views lazily on first visit, then keep them mounted so their
   // internal state (zoom, filters, query results) survives tab switches.
   // Neither mounts at all until a collection is picked (see the gate below) —
   // their data fetches are scoped to $selectedCollection, so there's nothing
   // valid for them to load before then.
-  let visited = { map: true, graph: false };
+  let visited = { map: true, graph: activeTab === "graph" };
 
   function selectTab(id) {
     activeTab = id;
@@ -94,6 +95,11 @@
   }
 
   /** Back to the gate — resets the selection and the URL. */
+  function refreshData() {
+    const url=new URL(location.href);
+    url.searchParams.set('refreshData','1');
+    location.replace(url.href);
+  }
   function changeDataset() {
     chooseCollection(ALL_COLLECTIONS);
   }
@@ -102,21 +108,26 @@
 
 <div class="shell">
   <div class="topbar">
+    {#if resolutionPreview}
+      <a href={import.meta.env.BASE_URL + "entities.html"} style="font-size:12px;color:inherit">Identity preview · {$effectiveGroups.length - $mergeGroups.length} groups</a>
+    {/if}
     <h1 class="app-title">
       PubMed articles{$selectedCollection !== ALL_COLLECTIONS ? `: ${$selectedCollection}` : ""}
     </h1>
 
     {#if $selectedCollection !== ALL_COLLECTIONS}
       <div class="topbar-right">
+        <button class="change-dataset" on:click={refreshData} title="Reload this dataset and reset map filters">Refresh data</button>
         <button class="change-dataset" on:click={changeDataset} title="Pick a different dataset">
           Change dataset
         </button>
 
-        <nav class="tabbar" role="tablist" aria-label="Dashboard views">
-          {#each TABS as tab}
+        <div class="tabbar" role="tablist" aria-label="Dashboard views">
+          {#each TABS as tab (tab.id)}
             <button
               class="tab"
               class:active={activeTab === tab.id}
+              id={"dashboard-tab-" + tab.id}
               role="tab"
               aria-selected={activeTab === tab.id}
               on:click={() => selectTab(tab.id)}
@@ -124,7 +135,7 @@
               {tab.label}
             </button>
           {/each}
-        </nav>
+        </div>
       </div>
     {/if}
   </div>
@@ -142,7 +153,7 @@
       <div class="gate">
         <h2 class="gate-title">Pick a dataset to explore</h2>
         <div class="gate-options">
-          {#each $availableCollections as c}
+          {#each $availableCollections as c (c)}
             <button class="gate-option" on:click={() => chooseCollection(c)}>{c}</button>
           {/each}
         </div>

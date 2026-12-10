@@ -12,82 +12,56 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { publishedCollections } from "./scripts/published-collections.mjs";
 import Papa from 'papaparse';
 
-// Reconstruct the flat, denormalised shape from the relational schema.
-// x/y live in article_embedding; authors/keywords/citations are join tables.
-// buildSql() below appends a WHERE clause restricting to one collection's
-// articles when a collection is requested — the query otherwise looks
-// identical.
-const SQL_BASE = `
-  SELECT
-    a.pmid,
-    a.title,
-    a.abstract,
-    a.journal,
-    a.publication_year,
-    a.publication_month,
-    a.publication_day,
-    a.pubmed_url,
-    e.x,
-    e.y,
-    (SELECT string_agg(au.full_name, '; ' ORDER BY aa.author_order)
-       FROM article_author aa JOIN author au ON au.author_id = aa.author_id
-       WHERE aa.article_id = a.article_id) AS authors,
-    -- Per-author breakdown: every author in order, each with their own disclosed
-    -- COI organizations (null when they declared none). Lets the detail card show
-    -- COIs against the specific authors that have them.
-    (SELECT json_agg(json_build_object(
-        'name', au.full_name,
-        'coi', (SELECT array_agg(DISTINCT btrim(co.coi_institution))
-                  FROM author_coi co
-                  WHERE co.article_id = a.article_id
-                    AND co.author_id = au.author_id
-                    AND NULLIF(btrim(co.coi_institution), '') IS NOT NULL)
-      ) ORDER BY aa.author_order)
-       FROM article_author aa JOIN author au ON au.author_id = aa.author_id
-       WHERE aa.article_id = a.article_id) AS authors_detail,
-    (SELECT string_agg(k.keyword_text, '; ')
-       FROM article_keyword ak JOIN keyword k ON k.keyword_id = ak.keyword_id
-       WHERE ak.article_id = a.article_id) AS keywords,
-    (SELECT string_agg(c.citing_pmid, ';')
-       FROM article_citation c WHERE c.article_id = a.article_id) AS cited_by_pmids,
-    -- Conflict-of-interest: raw disclosure text (for keyword search + detail card)
-    (SELECT string_agg(DISTINCT NULLIF(btrim(co."COI_raw_text"), ''), ' | ')
-       FROM author_coi co WHERE co.article_id = a.article_id) AS coi,
-    -- COI organizations, clean & de-duped (';'-separated so the app can offer
-    -- them as selectable categories for "highlight by COI organization")
-    (SELECT string_agg(DISTINCT NULLIF(btrim(co.coi_institution), ''), '; ')
-       FROM author_coi co WHERE co.article_id = a.article_id) AS coi_org,
-    -- Author affiliations (institution names)
-    (SELECT string_agg(DISTINCT i.name, '; ')
-       FROM author_affiliation af JOIN institution i ON i.institution_id = af.institution_id
-       WHERE af.article_id = a.article_id) AS affiliations,
-    -- Funding institutions / agencies
-    (SELECT string_agg(DISTINCT i.name, '; ')
-       FROM article_funding fu JOIN institution i ON i.institution_id = fu.institution_id
-       WHERE fu.article_id = a.article_id) AS funding,
-    -- Collection(s) this article belongs to (e.g. "E-Cigs", "Creatine"). An
-    -- article can be in more than one, so ';'-separated like the other
-    -- selectable-category columns (coi_org, affiliations, funding).
-    (SELECT string_agg(DISTINCT col.name, '; ' ORDER BY col.name)
-       FROM article_collection ac JOIN collection col ON col.collection_id = ac.collection_id
-       WHERE ac.article_id = a.article_id) AS collections
-  FROM article a
-  JOIN article_embedding e ON e.article_id = a.article_id
-`;
 
-/** SQL_BASE, restricted to one collection's articles when `collection` is given. */
+// Aggregate each relationship once for the selected papers before joining.
+const SQL_BASE = `
+WITH scope AS MATERIALIZED (
+ SELECT a.article_id FROM article a JOIN article_embedding e USING(article_id)
+ WHERE $1::text IS NULL OR EXISTS (
+ SELECT 1 FROM article_collection ac JOIN collection col USING(collection_id)
+ WHERE ac.article_id=a.article_id AND col.name=$1)
+), disclosures AS MATERIALIZED (
+ SELECT co.article_id,co.author_id,NULLIF(btrim(co.coi_institution),'') AS org,
+ NULLIF(btrim(co."COI_raw_text"),'') AS proof
+ FROM author_coi co JOIN scope USING(article_id)
+), by_author AS (
+ SELECT article_id,author_id,array_agg(DISTINCT org) AS orgs
+ FROM disclosures WHERE org IS NOT NULL GROUP BY article_id,author_id
+), authors AS (
+ SELECT aa.article_id,string_agg(au.full_name,'; ' ORDER BY aa.author_order) AS authors,
+ json_agg(json_build_object('name',au.full_name,'coi',d.orgs) ORDER BY aa.author_order) AS authors_detail
+ FROM scope JOIN article_author aa USING(article_id) JOIN author au USING(author_id)
+ LEFT JOIN by_author d USING(article_id,author_id) GROUP BY aa.article_id
+), by_paper AS (
+ SELECT article_id,string_agg(DISTINCT proof,' | ') AS coi,string_agg(DISTINCT org,'; ') AS coi_org
+ FROM disclosures GROUP BY article_id
+), affiliations AS (
+ SELECT af.article_id,string_agg(DISTINCT i.name,'; ') AS affiliations FROM scope
+ JOIN author_affiliation af USING(article_id) JOIN institution i USING(institution_id) GROUP BY af.article_id
+), funders AS (
+ SELECT fu.article_id,string_agg(DISTINCT i.name,'; ') AS funding FROM scope
+ JOIN article_funding fu USING(article_id) JOIN institution i USING(institution_id) GROUP BY fu.article_id
+), terms AS (
+ SELECT ak.article_id,string_agg(k.keyword_text,'; ' ORDER BY ak.keyword_id) AS keywords FROM scope
+ JOIN article_keyword ak USING(article_id) JOIN keyword k USING(keyword_id) GROUP BY ak.article_id
+), memberships AS (
+ SELECT ac.article_id,string_agg(DISTINCT col.name,'; ' ORDER BY col.name) AS collections FROM scope
+ JOIN article_collection ac USING(article_id) JOIN collection col USING(collection_id) WHERE col.name = ANY($2::text[]) GROUP BY ac.article_id
+)
+SELECT a.pmid,a.title,a.abstract,a.journal,a.publication_year,a.publication_month,a.publication_day,
+ a.pubmed_url,e.x,e.y,au.authors,au.authors_detail,t.keywords,
+ (SELECT string_agg(c.citing_pmid,';') FROM article_citation c WHERE c.article_id=a.article_id) AS cited_by_pmids,
+ d.coi,d.coi_org,af.affiliations,f.funding,m.collections
+FROM scope JOIN article a USING(article_id) JOIN article_embedding e USING(article_id)
+LEFT JOIN authors au USING(article_id) LEFT JOIN by_paper d USING(article_id)
+LEFT JOIN affiliations af USING(article_id) LEFT JOIN funders f USING(article_id)
+LEFT JOIN terms t USING(article_id) LEFT JOIN memberships m USING(article_id)
+`;
 function buildSql(collection) {
-  if (!collection) return { sql: SQL_BASE, params: [] };
-  return {
-    sql: `${SQL_BASE}
-      WHERE EXISTS (
-        SELECT 1 FROM article_collection ac JOIN collection col ON col.collection_id = ac.collection_id
-        WHERE ac.article_id = a.article_id AND col.name = $1
-      )`,
-    params: [collection],
-  };
+  return {sql: SQL_BASE,params:[collection || null,publishedCollections]};
 }
 
 const MONTHS = {
@@ -113,7 +87,7 @@ function isoDate(year, month, day) {
 }
 
 /** Open a pool for one query, run `fn(pool)`, and always close it after. */
-async function withPool(fn) {
+export async function withPool(fn) {
   const { default: pg } = await import('pg');
   const caPath = process.env.DB_SSL_CA || 'global-bundle.pem';
   const ca = fs.readFileSync(path.resolve(caPath), 'utf8');
@@ -131,6 +105,14 @@ async function withPool(fn) {
   } finally {
     await pool.end();
   }
+}
+
+export async function collectionInventory() {
+  return withPool(async pool => (await pool.query(`
+    SELECT c.name, count(DISTINCT ac.article_id)::integer AS papers
+    FROM collection c LEFT JOIN article_collection ac USING(collection_id)
+    GROUP BY c.collection_id,c.name ORDER BY c.name
+  `)).rows);
 }
 
 /** Names of every collection that has at least one article, e.g. ["Creatine", "E-Cigs"]. */
@@ -174,5 +156,57 @@ export async function buildCsv({ collection } = {}) {
       y: r.y,
     }));
     return Papa.unparse(out); // handles quoting/escaping
+  });
+}
+
+// Match the DOI normalization used by the enrichment job, including proxy URLs.
+export async function sciteForCollection(collection) {
+  return withPool(async pool => {
+    const {rows} = await pool.query(String.raw`
+      WITH normalized AS MATERIALIZED (
+        SELECT a.article_id, a.pmid, regexp_replace(
+        coalesce(substring(lower(btrim(a.doi)) from '10\.\d{4,9}/[^\s]+'),
+                 regexp_replace(lower(btrim(a.doi)), '^doi:\s*', '')),
+        '[)\],.;]+$', '') AS doi
+        FROM article a WHERE a.pmid IS NOT NULL AND a.doi IS NOT NULL
+      ), unique_dois AS (
+        SELECT doi FROM normalized GROUP BY doi HAVING count(DISTINCT pmid) = 1
+      )
+      SELECT a.pmid, t.doi, t.total, t.supporting, t.contradicting, t.mentioning,
+             t.unclassified, t.citing_publications
+      FROM normalized a
+      JOIN unique_dois u ON u.doi = a.doi
+      JOIN article_collection ac ON ac.article_id = a.article_id
+      JOIN collection c ON c.collection_id = ac.collection_id
+      JOIN article_scite_tallies t ON t.doi = a.doi
+      WHERE c.name = $1 AND t.status = 'ok'
+    `, [collection]);
+    return Object.fromEntries(rows.map(({pmid,...counts})=>[pmid,counts]));
+  });
+}
+
+// Keep the extracted passage attached to its original author and organization
+// list. A passage can describe several relationships on the same paper.
+export async function disclosureReasons(collection) {
+  return withPool(async pool => {
+    const {rows} = await pool.query(`
+      SELECT DISTINCT a.pmid, btrim(au.full_name) AS author,
+        btrim(co.coi_institution) AS organizations,
+        nullif(btrim(co.coi_proof),'') AS proof,
+        co.coi_reasons,
+        (SELECT jsonb_agg(jsonb_build_object('organization',r.organization,
+            'reason',r.reason,'status',r.status) ORDER BY r.organization,r.reason)
+         FROM public.author_coi_reasons r
+         WHERE r.article_id=co.article_id AND r.author_id=co.author_id
+           AND r.source_key=md5(jsonb_build_array(co.coi_institution,co.coi_proof)::text)
+           AND r.version='rules-v1') AS reasons
+      FROM author_coi co JOIN article a USING(article_id)
+      JOIN author au USING(author_id)
+      JOIN article_collection ac USING(article_id)
+      JOIN collection col USING(collection_id)
+      WHERE col.name=$1 AND nullif(btrim(co.coi_institution),'') IS NOT NULL
+        AND nullif(btrim(au.full_name),'') IS NOT NULL AND a.pmid IS NOT NULL
+      ORDER BY a.pmid, author, organizations`, [collection]);
+    return rows;
   });
 }
