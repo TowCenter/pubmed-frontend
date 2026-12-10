@@ -114,13 +114,46 @@ export function organizationOptions(options,canonical){
   return result;
 }
 
-// Keep the original graph lookup intact for pins, rankings and manual review.
-// Use the group display name when its node is present, otherwise keep the visible node searchable.
-export function resolvedPickerNames(items,{canonical,aliases}){
-  const available=new Set(items), choices=new Set();
-  for(const item of items){
-    const name=aliases.has(item)?item:canonical.get(item);
-    choices.add(name && available.has(name) ? name : item);
+// Build the picker and its PMID index from the same three relationships as the graph.
+export function organizationCatalog(rows, affiliations, funding, resolved) {
+  const papers = new Map(), aliases = new Map(), spellings = new Map();
+  function add(name, id) {
+    if (!papers.has(name)) papers.set(name, new Set());
+    papers.get(name).add(id);
   }
-  return [...choices].sort((a,b)=>a.localeCompare(b));
+  function institution(raw) {
+    const canonical = resolved.canonical.get(raw);
+    if (canonical || resolved.aliases.has(raw)) return canonical || raw;
+    const key = raw.toLowerCase();
+    if (!spellings.has(key)) spellings.set(key, raw);
+    return spellings.get(key);
+  }
+  function addAlias(name, raw) {
+    if (name === raw) return;
+    if (!aliases.has(name)) aliases.set(name, new Set(resolved.aliases.get(name) || [name]));
+    aliases.get(name).add(raw);
+  }
+  for (const paper of rows) {
+    for (const raw of paper.orgs) {
+      const name = resolved.canonical.get(raw) || raw;
+      spellings.set(raw.toLowerCase(), name);
+      add(name, paper.pmid);
+    }
+  }
+  for (const paper of rows) {
+    for (const [, raw] of affiliations[paper.pmid] || []) {
+      const name = institution(raw);
+      add(name, paper.pmid);
+      addAlias(name, raw);
+    }
+  }
+  for (const [raw, ids] of funding.papers) {
+    const name = institution(raw);
+    for (const id of ids) add(name, id);
+    addAlias(name, raw);
+    for (const variant of funding.aliases?.get(raw) || []) addAlias(name, variant);
+  }
+  const searchAliases = new Map(resolved.aliases);
+  for (const [name, variants] of aliases) searchAliases.set(name, [...variants]);
+  return {items: [...papers.keys()].sort((a,b) => a.localeCompare(b)), papers, aliases: searchAliases};
 }

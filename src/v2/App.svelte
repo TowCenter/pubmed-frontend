@@ -46,40 +46,44 @@
   import MultiSelect from '../components/MultiSelect.svelte';
   import {buildInstitutionOptions} from '../lib/institutionSearch.js';
 
-  import {groupsFor,authorStores,splitSuggestions} from '../stores/merges.js';
+  import {groupsFor,splitSuggestions} from '../stores/merges.js';
   const effectiveGroups=groupsFor(readable(collection));
-  const {authorCanonical,authorAliases}=authorStores(effectiveGroups);
-  import {resolveOrganizations,organizationOptions,resolvedPickerNames} from './organizations.js';
+  import {datasetGroups,authorCatalog,remapSelection} from './entityCatalog.js';
+  import {resolveOrganizations,organizationOptions,organizationCatalog} from './organizations.js';
   $: coiNames=new Set(allPapers.flatMap(p=>p.orgs));
-  $: resolved=resolveOrganizations(source?.types||[],$effectiveGroups,$splitSuggestions,coiNames,source?.affiliations,rawOptions.funding);
+  let metadata=null, metadataRequest;
+  $: scopedGroups=datasetGroups($effectiveGroups,allPapers,metadata?.affiliations || {},rawOptions);
+  $: authors=authorCatalog(allPapers,scopedGroups);
+  $: resolved=resolveOrganizations(metadata?.types||[],scopedGroups,$splitSuggestions,coiNames,metadata?.affiliations,rawOptions.funding);
   import {startNetwork} from './networkClient.js';
 
   export let people=[], orgs=[], pmids=[];
   let institutions=[], institutionError=false;
-  function namesFor(rows,key,canonical){
-    const values=new Set();
-    for(const row of rows)for(const n of row[key])values.add(canonical.get(n)||n);
-    return [...values].sort();
-  }
-  $: authorItems=network?[]:namesFor(allPapers,'authors',$authorCanonical);
-  $: orgItems=network?[]:[...new Set([...namesFor(allPapers,'orgs',resolved.canonical),...options.funding.items,...options.affiliations.items])];
   $: ids=network?[]:allPapers.map(p=>p.pmid).sort();
   $: rawOptions=buildInstitutionOptions(allPapers,institutions);
   $: options=organizationOptions(rawOptions,resolved.canonical);
+  $: {
+    const names=remapSelection(people,authors.canonical);
+    if(names!==people)people=names;
+  }
+  $: {
+    const names=remapSelection(orgs,resolved.canonical);
+    if(names!==orgs)orgs=names;
+  }
+
   $: entityCount=people.length+orgs.length+pmids.length;
 
   $: mapScope=network?[]:allPapers;
   $: mapPapers=mapScope.filter(p=>{
     const tests=[
-      ...people.map(name=>p.authors.some(n=>name===($authorCanonical.get(n)||n))),
-      ...orgs.map(name=>p.orgs.some(n=>name===(resolved.canonical.get(n)||n)) ||
-        options.funding.papers.get(name)?.has(p.pmid) || options.affiliations.papers.get(name)?.has(p.pmid)),
+      ...people.map(name=>authors.papers.get(name)?.has(p.pmid)),
+      ...orgs.map(name=>catalog.papers.get(name)?.has(p.pmid)),
       ...pmids.map(id=>id===p.pmid)
     ];
     return !tests.length || (logic==='AND'?tests.every(Boolean):tests.some(Boolean));
   });
   let networkItems={Author:[],Org:[],Paper:[]};
-  $: pickerOrgs=resolvedPickerNames(network?networkItems.Org:orgItems,resolved);
+  $: catalog=organizationCatalog(allPapers,metadata?.affiliations || {},options.funding,resolved);
   let network=false, source, networkError=false;
   let loadedFiles=0, institutionsReady=false, painted=false, loadingSource=false;
   $: completed=loadedFiles+Number(ready)+Number(institutionsReady);
@@ -95,6 +99,19 @@
     }catch{labelError=true;}
   }
   $: if(ready && !network && !mapLabelsRequested)loadLabels(allPapers);
+  async function loadAsset(file){
+    const res=await fetch(import.meta.env.BASE_URL+file+suffix+'.json');
+    if(!res.ok)throw Error('Unavailable: '+file);
+    return file==='v2-layout' ? res.text() : unpack(await res.json());
+  }
+  function loadMetadata(){
+    if(!metadataRequest){
+      metadataRequest=Promise.all([loadAsset('v2-affiliations'),loadAsset('v2-types')])
+        .then(([affiliations,types])=>metadata={affiliations,types})
+        .catch(error=>{metadataRequest=null;throw error});
+    }
+    return metadataRequest;
+  }
   async function switchView(next){
     network=next;
     clear();
@@ -104,17 +121,12 @@
       loadedFiles=0;
       networkError=false;
       try {
-        const [base,affiliations,types,layout]=await Promise.all(['v2-network','v2-affiliations','v2-types','v2-layout'].map(async file=>{
-          const res=await fetch(import.meta.env.BASE_URL+file+suffix+'.json');
-          if(!res.ok)throw Error();
-          // Only the worker uses the layout. Avoid creating and cloning
-          // hundreds of thousands of coordinate arrays on the UI thread.
-          const data=file==='v2-layout' ? await res.text() : await res.json();
-          loadedFiles++;
-          return unpack(data);
-        }));
+        const [base,registry,layout]=await Promise.all([
+          loadAsset('v2-network'),loadMetadata(),loadAsset('v2-layout')
+        ]);
+        loadedFiles=4;
         await nextPaint();
-        source={...base,affiliations,types,layout};
+        source={...base,...registry,layout};
       }catch{networkError=true;}finally{loadingSource=false;}
     }
   }
@@ -398,6 +410,7 @@
   onMount(()=>{
 
     const controller=new AbortController();
+    loadMetadata().catch(()=>institutionError=true);
     const observer=new ResizeObserver(resize);
     fetch(import.meta.env.BASE_URL+'institutions-'+slug+'.json',{signal:controller.signal})
       .then(r=>{if(!r.ok)throw Error();return r.json()})
@@ -478,11 +491,11 @@
     </div>
     {/if}
     <div class="pickers">
-      {#if !network || networkItems.Author.length || people.length}
-        <MultiSelect label="Author" placeholder="Add author…" items={network?networkItems.Author:authorItems} aliases={$authorAliases} bind:selected={people} color="#254c6f"/>
-      {/if}
-      {#if !network || networkItems.Org.length || orgs.length}
-        <MultiSelect label="Organization" placeholder="Add organization…" items={pickerOrgs} aliases={resolved.aliases} bind:selected={orgs} color="#bb4923"/>
+      <MultiSelect label="Author" placeholder="Add author…" items={authors.items} aliases={authors.aliases} bind:selected={people} color="#254c6f"/>
+      {#if (metadata && institutionsReady) || institutionError}
+        <MultiSelect label="Organization" placeholder="Add organization…" items={catalog.items} aliases={catalog.aliases} bind:selected={orgs} color="#bb4923"/>
+      {:else}
+        <small role="status">Loading organizations…</small>
       {/if}
       {#if !network || networkItems.Paper.length || pmids.length}
         <MultiSelect label="PMID" placeholder="Add PMID…" items={network?networkItems.Paper:ids} bind:selected={pmids}/>
@@ -601,7 +614,7 @@
         {:else if networkError}<button on:click={()=>switchView(true)}>Retry network</button>
         {:else if projection}
           {#key resetKey}
-            <Explore {policyPreset} sample={policy?sample:null} bind:expansion {levels} {updateLevels} {logic} {shades} {slug} on:painted={()=>painted=true} bind:people bind:orgs bind:pmids graph={projection} {updating} {allPapers} orgAliases={resolved.aliases} teams={source.teams} affiliationRows={source.affiliations} visibleIds={projection.paperIds} authorMap={$authorCanonical} orgMap={resolved.canonical} {enabled} {relation}
+            <Explore {policyPreset} sample={policy?sample:null} bind:expansion {levels} {updateLevels} {logic} {shades} {slug} on:painted={()=>painted=true} bind:people bind:orgs bind:pmids graph={projection} {updating} {allPapers} orgAliases={resolved.aliases} teams={source.teams} affiliationRows={source.affiliations} visibleIds={projection.paperIds} authorMap={authors.canonical} orgMap={resolved.canonical} {enabled} {relation}
               matches={mode==='Highlight'?matches:null}
               onPaper={id=>selected=allPapers.find(p=>p.pmid===id)}/>
           {/key}
