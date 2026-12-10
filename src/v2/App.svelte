@@ -571,8 +571,8 @@
     {#if selected}
       <aside aria-label="Paper details" bind:offsetWidth={panelWidth} in:fly={{x:40,duration:160}}>
         <header>
+          <button class="paper-back" on:click={clear}>← Back</button>
           <small>{selected.journal}</small>
-          <button class="close" aria-label="Close paper details" on:click={clear}>×</button>
         </header>
         {#key selected.pmid}
           <div class="content">
@@ -697,8 +697,8 @@
   .tip span{display:block;margin-top:5px;color:#635d54;font-size:12px;line-height:1.3}
   aside{position:absolute;z-index:10;inset:0 0 0 auto;width:min(450px,48%);background:#faf9f5;border-left:1px solid #cec8bc;display:flex;flex-direction:column;overflow-wrap:anywhere;--pad:clamp(18px,2vw,32px);--font-body:Arial,sans-serif;--font-heading:Arial,sans-serif;--cjr-text:#242322;--cjr-text-muted:#66615a;--cjr-border:#ddd8ce;--cjr-accent:#923919;--cjr-blue:#514c45;--cjr-accent-hover:#702d14}
   header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px var(--pad);border-bottom:1px solid var(--cjr-border)}
-  .close{font:24px/1 Arial;border:1px solid var(--cjr-border);border-radius:50%;padding:0;flex:none;width:32px;height:32px}
-  .close:hover{background:#ede9df}
+  .paper-back{background:transparent;border:0;color:#923c19;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;padding:5px 0;cursor:pointer}
+
   .content{padding:20px var(--pad) 48px;overflow:auto;overscroll-behavior:contain;font-size:14px;line-height:1.6}
   .content :global(.detail-card){height:auto;overflow:visible;gap:16px}
   .content :global(.detail-card h1),.content h2{font:700 clamp(22px,1.9vw,28px)/1.12 Arial,sans-serif;color:#22211f;letter-spacing:-.035em;margin:0 0 5px}

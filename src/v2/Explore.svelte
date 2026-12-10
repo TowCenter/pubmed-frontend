@@ -20,8 +20,6 @@
   export let people,orgs,pmids,updating;
   let pinned=null, renderer, visits=[], pendingBack=null;
   $: previousVisit=visits.at(-1);
-  $: returnLabel=previousVisit?.chosen || previousVisit?.journal || previousVisit?.pinId
-    ? 'Back' : journal ? 'Journals' : 'Rankings';
   function remember() {
     pendingBack=null;
     visits=[...visits,{people:[...people],orgs:[...orgs],pmids:[...pmids],
@@ -326,9 +324,9 @@
     <aside bind:this={sidePanel} class:collapsed={!panel} aria-label={request?"Disclosure reasons":"Rankings"}>
       <div class="top">
         {#if request && panel}<button class="link" on:click={()=>request=null}>← Back</button>
-        {:else if previousVisit}<button class="link history-back" on:click={back} aria-label={'Go back to '+(returnLabel==='Back'?'previous entity':returnLabel)}>← {panel?returnLabel:'Back'}</button>
-        {:else if panel && journal}<button class="link" on:click={()=>{journal='';page=0;hoverId=null}}>← Journals</button>
-        {:else if panel && focus}<button class="link" on:click={()=>choose('')}>← Rankings</button>
+        {:else if previousVisit}<button class="link history-back" on:click={back}>← Back</button>
+        {:else if panel && journal}<button class="link" on:click={()=>{journal='';page=0;hoverId=null}}>← Back</button>
+        {:else if panel && focus}<button class="link" on:click={()=>choose('')}>← Back</button>
         {:else if panel}<strong>Rankings</strong>{/if}
         <button class="toggle" aria-expanded={panel} aria-label={panel?'Collapse rankings':'Expand rankings'}
           on:click={()=>{panel=!panel;hoverId=null}}>{panel?'Hide ›':'‹ Rankings'}</button>
@@ -400,14 +398,14 @@
         {:else}
           <div class="tabs">
             {#each choices as k (k)}
-              <button aria-pressed={tab===k} on:click={()=>{kind=k;metric='';page=0;term=''}}>{labels[k]}</button>
+              <button aria-pressed={tab===k} on:click={()=>{if(tab===k)return;remember();kind=k;metric='';page=0;term=''}}>{labels[k]}</button>
             {/each}
           </div>
           <div class="paper-total">{visibleIds.size.toLocaleString()} {visibleIds.size===1?'paper':'papers'} matching filters</div>
           <input type="search" placeholder={'Search '+labels[tab].toLowerCase()+'…'} aria-label={'Search '+labels[tab]} bind:value={term} on:input={()=>page=0}/>
           <div class="controls">
           <div class="rank-control"><label for="network-rank-by">Rank by</label> <InfoTip label="Ranking method help">{measure[0]==='meanCitedness'?'Matching papers':measure[1]} · {total} {total===1?'paper':'papers'}{#if tab==='Org'} ×N counts merged source names, including address variants. Review them in Combined nodes.{/if}</InfoTip>
-            <select id="network-rank-by" value={measure[0]} on:change={e=>{metric=e.currentTarget.value;page=0}}>
+            <select id="network-rank-by" value={measure[0]} on:change={e=>{remember();metric=e.currentTarget.value;page=0}}>
               {#each measures as [key,text] (key)}<option value={key}>{text}</option>{/each}
             </select>
           </div>
