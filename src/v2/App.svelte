@@ -404,6 +404,8 @@
               <button aria-pressed={mode===option} on:click={()=>mode=option}>{option}</button>
             {/each}
           </div>
+          <button class="clear-filters" on:click={resetFilters}
+            disabled={!network && !type && !entityCount && start===first && end===last && !query && scope.length===Object.keys(fields).length && mode==='Highlight'}>Clear all</button>
         </div>
         <div class="entry">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6"/><path d="M12.5 12.5L18 18"/></svg>
@@ -480,11 +482,6 @@
     </div>
     {/if}
     {#if ready}
-      {#if network || entityCount || start!==first || end!==last || query || scope.length!==Object.keys(fields).length || mode!=='Highlight'}
-      <div class="filters-head">
-        <button on:click={resetFilters} disabled={!network && !entityCount && start===first && end===last && !query && scope.length===Object.keys(fields).length && mode==='Highlight'}>Clear all</button>
-      </div>
-      {/if}
       {#if network}
         <RelationshipKey bind:relation bind:hiddenRelations bind:expansion {hasPolicy} coverage={sample?.papers.length} bind:policy bind:policyPreset/>
         {@render entitySearch()}
@@ -494,7 +491,6 @@
             {#each typeOptions as option (option)}<option value={option}>{typeName(option)}</option>{/each}
           </select>
         </label>
-        {#if policy && !sample && !policyError}<small>Loading policy citations…</small>{/if}
       {/if}
       {#if !network}{@render articleSearch()}{/if}
       <section class="filter-group">
@@ -618,9 +614,8 @@
   h1 select{font:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:0;padding:0;max-width:100%;cursor:pointer}
   h1,h2{font-weight:700;letter-spacing:-.045em;line-height:1.03}
   h1{font-size:22px;margin:0 0 18px}
-  .filters-head{display:flex;align-items:center;justify-content:flex-end;margin:19px 0 10px;font-size:18px}
-  .filters-head button{background:none;border:0;padding:3px 0;font-size:13px;text-decoration:underline}
-  .filters-head button:disabled{color:#77736b;text-decoration:none;cursor:default}
+  .clear-filters{background:none;border:0;padding:3px 0;font-size:12px;text-decoration:underline;text-underline-offset:2px}
+  .clear-filters:disabled{color:#77736b;text-decoration:none;cursor:default}
   section{--cjr-white:#fffefa;--cjr-text-muted:#686157;--cjr-blue:#47443d;--cjr-blue-focus:#ece6da;--cjr-border:#c9c4ba;--font-body:Arial,sans-serif}
   .filter-group{margin:10px 0;color:inherit}
   .filter-group>h2{color:inherit;font-size:14px;font-weight:600;padding:6px 0;margin:0}
@@ -646,7 +641,7 @@
   .hidden{visibility:hidden}
   .network{position:absolute;inset:0;--cjr-white:#faf9f5;--cjr-text:#242322;--cjr-bg:#f2f0e9;--cjr-border:#cdc9be;--cjr-text-muted:#655f56}
   .search-head,.entry,.fields label,.switch{display:flex;align-items:center}
-  .search-head{margin-bottom:5px}
+  .search-head{justify-content:space-between;gap:8px;margin-bottom:5px}
   output{font:13px/1.4 Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#615b51}
   .switch{gap:12px}
   .switch button{border:0;border-bottom:2px solid transparent;padding:4px 1px;background:transparent;color:#635e56;font:12px/1.35 Arial,sans-serif;cursor:pointer}
