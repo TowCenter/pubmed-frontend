@@ -23,7 +23,7 @@ if (graphIds.size !== paperIds.size || [...graphIds].some(id => !paperIds.has(id
 console.log("Verified",paperIds.size,"published PMIDs across the CSVs and graph.");
 const catalog = JSON.parse(readFileSync("dist/collections.json","utf8"));
 if (JSON.stringify([...catalog].sort()) !== JSON.stringify([...publishedCollections].sort()) ||
-    readdirSync("dist").some(file => /creatine|overton|policy|^v2/i.test(file))) {
+    readdirSync("dist").some(file => /creatine|overton|policy/i.test(file) || (file.startsWith("v2") && !/^v2(?:$|-(?:energy-drinks|e-cigs|(?:types|affiliations|network|layout)(?:-energy-drinks)?)\.json$)/.test(file)))) {
   throw Error("Unexpected collection or artifact in V1 release.");
 }
 copyFileSync("dist/index.html","dist/404.html");

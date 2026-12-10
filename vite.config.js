@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => {
     // deploys served from a domain root (e.g. Railway) instead of a subpath.
     base: env.BASE_PATH || "/pubmed-frontend/",
     build: {
-      rollupOptions: { input: "index.html" },
+      rollupOptions: { input: ["index.html", "v2/index.html"] },
       outDir: "dist", // Use 'dist' since you're using the `gh-pages` branch
     },
   };
