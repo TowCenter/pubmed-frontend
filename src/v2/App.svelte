@@ -646,12 +646,12 @@
   .hidden{visibility:hidden}
   .network{position:absolute;inset:0;--cjr-white:#faf9f5;--cjr-text:#242322;--cjr-bg:#f2f0e9;--cjr-border:#cdc9be;--cjr-text-muted:#655f56}
   .search-head,.entry,.fields label,.switch{display:flex;align-items:center}
-  .search-head{justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:600}
+  .search-head{margin-bottom:5px}
   output{font:13px/1.4 Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#615b51}
-  .switch{padding:3px;background:#ebe8e0;border-radius:6px}
-  .switch button{border:0;padding:6px 10px;background:transparent;color:#615b51;font:12px/1.2 Arial,sans-serif;border-radius:4px}
-  .switch button:hover{color:#242322;background:#e0dbd1}
-  .switch button[aria-pressed=true]{background:#36342f;color:#fffdf8}
+  .switch{gap:12px}
+  .switch button{border:0;border-bottom:2px solid transparent;padding:4px 1px;background:transparent;color:#635e56;font:12px/1.35 Arial,sans-serif;cursor:pointer}
+  .switch button:hover{color:#25231f}
+  .switch button[aria-pressed=true]{border-bottom-color:#70695d;color:#28251f;font-weight:600}
   .entry{margin:0 0 4px;gap:6px;border:1px solid #c9c4ba;border-radius:5px;padding:3px 8px;color:#716b60;min-height:32px;background:#fffefa}
   .entry:focus-within{outline:2px solid #967052;outline-offset:2px}
   .entry input{flex:1;min-width:0;padding:0;font:15px/1.4 Arial,sans-serif;color:#242322;border:0;outline:none;background:none}
@@ -661,8 +661,8 @@
   .field-caption{align-self:center;font-size:12px;color:#625e56}
   .fields label{font-size:12px;gap:4px;cursor:pointer;min-height:22px}
   .fields input{appearance:none;display:grid;place-items:center;border:1px solid #a19b90;border-radius:3px;margin:0;width:15px;height:15px;flex:none;cursor:pointer}
-  .fields input:checked{background:#47443d;border-color:#47443d}
-  .fields input:checked::before{content:'';width:7px;height:4px;border:solid white;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
+  .fields input:checked{background:#faf9f5;border-color:#827b70}
+  .fields input:checked::before{content:'';width:7px;height:4px;border:solid #514d45;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
   .fields label:hover input{border-color:#9e411e}
   .hint{font-size:12px;line-height:1.55;color:#6a645b;margin-top:4px}
   .hint:empty{display:none}
