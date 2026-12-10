@@ -119,6 +119,7 @@
     }
   }
   function resetFilters(){
+    citeSet=false;citeHover=false;
     if(network){relation=defaultRelation;hiddenRelations=[];}
     policyPreset=false;policy=hasPolicy;logic='AND';type='';resetKey++;people=[];orgs=[];pmids=[];
     start=first;end=last;query='';scope=Object.keys(fields);mode='Highlight';
@@ -128,11 +129,34 @@
   let worker, timer, request=0, searching=false, searchError=false;
   const url=new URL(import.meta.env.BASE_URL+'data-with-xy-'+slug+'.csv',location.href).href;
   let record=null, detailError=false, mouseX=0, mouseY=0, tooltip, panelWidth=0;
+  let citeSet=false, citeHover=false, citing=null, citationStatus='idle';
+  function loadCitations(){
+    citationStatus='loading';
+    initWorker();
+    worker.postMessage({url,citationIndex:true});
+  }
+  $: if(!network && (citeSet || citeHover) && citationStatus==='idle')loadCitations();
+  function citingWithin(index, sources, displayed){
+    const ids=new Set();
+    for(const source of sources)for(const id of index.get(source) || []){
+      if(displayed.has(id))ids.add(id);
+    }
+    return ids;
+  }
+  $: collectionIds=new Set(allPapers.map(p=>p.pmid));
+  $: displayedIds=mode==='Filter'?visibleIds:collectionIds;
+  $: setCitations=citeSet && citing ? citingWithin(citing,visibleIds,displayedIds) : null;
+  $: citationSource=selected || hover;
+  $: citationIds=setCitations ?? (citeHover && citing && citationSource
+    ? citingWithin(citing,[citationSource.pmid],displayedIds) : new Set());
   function initWorker(){
     if(worker)return;
     worker=new Worker(new URL('./searchWorker.js',import.meta.url),{type:'module'});
     worker.onmessage=({data})=>{
-      if(data.pmid){
+      if(data.citationIndex){
+        citing=data.citing ?? null;
+        citationStatus=data.error?'error':'ready';
+      }else if(data.pmid){
         if(selected?.pmid!==data.pmid)return;
         record=data.record;
         detailError=!record;
@@ -143,6 +167,7 @@
       }
     };
     worker.onerror=()=>{
+      if(citationStatus==='loading')citationStatus='error';
       if(searching)searchError=true;
       if(selected && !record)detailError=true;
       searching=false;
@@ -244,9 +269,11 @@
     ctx.scale(k,k);
     const active=hover || selected;
     const radius=Math.min(scale*dotScale,5/k);
+    const rings=[];
     for(const p of (mode==="Highlight" ? mapScope : mapResults)){
       const u=x(p),v=y(p);
       if(u*k+tx < -8 || v*k+ty < -8 || u*k+tx>width+8 || v*k+ty>height+8)continue;
+      if(citationIds.has(p.pmid))rings.push([u,v]);
       const missing=p.hasAbstract===false;
       ctx.fillStyle=mapFiltered && visibleIds.has(p.pmid)
         ? (missing?'#ffab70':'#ff6600')
@@ -254,6 +281,14 @@
       ctx.beginPath();
       ctx.arc(u,v,radius,0,Math.PI*2);
       ctx.fill();
+    }
+    if(rings.length){
+      ctx.save();
+      ctx.strokeStyle='#2e7d32';ctx.lineWidth=1.5/k;ctx.setLineDash([4/k,3/k]);
+      for(const [u,v] of rings){
+        ctx.beginPath();ctx.arc(u,v,Math.max(3/k,radius+1.5/k),0,Math.PI*2);ctx.stroke();
+      }
+      ctx.restore();
     }
     ctx.save();
     ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -359,7 +394,7 @@
   }
   $: if(selected && !network && !visibleIds.has(selected.pmid))selected=null;
   $: active=hover || selected;
-  $: if(ready && !network){active;mode;mapFiltered;visibleIds;schedule();}
+  $: if(ready && !network){active;mode;mapFiltered;visibleIds;citationIds;schedule();}
   onMount(()=>{
 
     const controller=new AbortController();
@@ -405,7 +440,7 @@
             {/each}
           </div>
           <button class="clear-filters" on:click={resetFilters}
-            disabled={!network && !type && !entityCount && start===first && end===last && !query && scope.length===Object.keys(fields).length && mode==='Highlight'}>Clear all</button>
+            disabled={!network && !citeSet && !citeHover && !type && !entityCount && start===first && end===last && !query && scope.length===Object.keys(fields).length && mode==='Highlight'}>Clear all</button>
         </div>
         <div class="entry">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6"/><path d="M12.5 12.5L18 18"/></svg>
@@ -536,7 +571,19 @@
       </div>
       </section>
       {#if network}{@render articleSearch()}{/if}
-      {#if !network}{@render entitySearch()}{/if}
+      {#if !network}
+        {@render entitySearch()}
+        <section class="filter-group">
+          <h2>Citation highlights <InfoTip label="Citation highlight help">Green dashed rings mark papers that cite the active set or the pinned or hovered paper. Active set takes priority when both are on.</InfoTip></h2>
+          <div class="fields">
+            <label><input type="checkbox" bind:checked={citeSet}/>Active set</label>
+            <label><input type="checkbox" bind:checked={citeHover}/>On hover</label>
+          </div>
+          {#if citeSet || citeHover}
+            <small role="status">{#if citationStatus==='error'}Citations unavailable. <button on:click={loadCitations}>Retry</button>{:else if citationStatus==='loading'}Loading citations…{:else if citeSet || citationSource}{citationIds.size} citing {citationIds.size===1?'paper':'papers'} on the map{/if}</small>
+          {/if}
+        </section>
+      {/if}
 
       {#if network ? projection && !projection.paperIds.size && !updating : !mapResults.length && !mapFiltered}<p>No papers match these filters.</p>{/if}
     {/if}

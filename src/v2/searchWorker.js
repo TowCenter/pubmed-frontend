@@ -1,3 +1,4 @@
+import {parseCitedByPmids} from '../lib/columnValues.js';
 import Papa from 'papaparse';
 import {parseSearchQuery, evalSearchQuery} from '../lib/searchQuery.js';
 
@@ -19,7 +20,22 @@ async function load(url) {
 }
 
 let latest;
-self.onmessage = async ({data:{id,url,query,fields,pmid}}) => {
+self.onmessage = async ({data:{id,url,query,fields,pmid,citationIndex}}) => {
+  if (citationIndex) {
+    try {
+      const rows = await (records ??= load(url));
+      const citing = new Map();
+      for (const [id, {data}] of rows) {
+        const ids = parseCitedByPmids(data.cited_by_pmids).filter(other => rows.has(other));
+        if (ids.length) citing.set(id, ids);
+      }
+      self.postMessage({citationIndex:true, citing});
+    } catch {
+      records=null;
+      self.postMessage({citationIndex:true, error:true});
+    }
+    return;
+  }
   if (pmid) {
     try {
       const rows=await (records ??= load(url));
