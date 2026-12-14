@@ -1,4 +1,3 @@
-import { publishedCollections } from "./published-collections.mjs";
 import { withPool } from "../db-export.mjs";
 import { extendCollectionGroups } from "./collection-variants.mjs";
 import { key } from "./entity-matching.mjs";
@@ -7,11 +6,12 @@ import { slugify } from "../src/lib/collectionSlug.js";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export async function exportCoiGroups(collection, {allAuthors = false} = {}) {
+export async function exportCoiGroups(collection, {allAuthors = true} = {}) {
   await withPool(async (db) => {
     const { rows: active } = await db.query(
-      "SELECT collection FROM resolution.active WHERE ($1::text IS NULL OR collection=$1) AND collection = ANY($2::text[])",
-      [collection || null, publishedCollections],
+      `SELECT DISTINCT c.name AS collection FROM collection c JOIN article_collection USING(collection_id)
+       WHERE ($1::text IS NULL OR c.name=$1)`,
+      [collection || null],
     );
     for (const { collection: name } of active) {
       const { rows } = await db.query(
@@ -24,6 +24,21 @@ export async function exportCoiGroups(collection, {allAuthors = false} = {}) {
  WHERE e.collection=$1 AND e.role IN ('disclosure','author')`,
         [name],
       );
+      // New collections may predate their first registry resolution run.
+      if (!rows.length) {
+        const { rows: candidates } = await db.query(`
+          WITH scope AS (SELECT article_id FROM article_collection JOIN collection USING(collection_id)
+                        WHERE name=$1)
+          SELECT DISTINCT 'author' AS role, btrim(full_name) AS raw_name, author_id::text AS source_id
+          FROM scope JOIN article_author USING(article_id) JOIN author USING(author_id)
+          WHERE nullif(btrim(full_name),'') IS NOT NULL
+          UNION
+          SELECT 'disclosure', btrim(coi_institution), NULL FROM scope JOIN author_coi USING(article_id)
+          WHERE nullif(btrim(coi_institution),'') IS NOT NULL`, [name]);
+        for (const row of candidates) {
+          rows.push({...row, member_id:row.source_id, entity_id:row.source_id, method:'source'});
+        }
+      }
       const { rows: pairs } = await db.query(
         "SELECT * FROM resolution.author_review WHERE collection=$1",
         [name],
@@ -191,4 +206,4 @@ export async function exportCoiGroups(collection, {allAuthors = false} = {}) {
     }
   });
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) await exportCoiGroups(process.argv[2], {allAuthors:process.argv.includes("--all-authors")});
+if (process.argv[1] === fileURLToPath(import.meta.url)) await exportCoiGroups(process.argv.slice(2).find(arg=>!arg.startsWith('--')));

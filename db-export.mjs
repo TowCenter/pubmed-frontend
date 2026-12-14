@@ -1,26 +1,14 @@
-/**
- * Shared Postgres → CSV export for the article data.
- *
- * Used by:
- *   - pg-data-plugin.mjs   (vite dev server: GET /api/articles.csv)
- *   - scripts/export-db.mjs (build-time snapshot for GitHub Pages)
- *
- * Keeping the query + flattening in one place so dev and the deployed
- * snapshot can't drift. Connection comes from env (same names as the
- * Python pipeline): DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD DB_SSL_CA
- */
-
+// Shared Postgres queries for offline exports and the dashboard API.
 import fs from 'node:fs';
 import path from 'node:path';
-import { publishedCollections } from "./scripts/published-collections.mjs";
 import Papa from 'papaparse';
 
 
 // Aggregate each relationship once for the selected papers before joining.
-const SQL_BASE = `
+const articleSql = (single = false) => `
 WITH scope AS MATERIALIZED (
  SELECT a.article_id FROM article a JOIN article_embedding e USING(article_id)
- WHERE $1::text IS NULL OR EXISTS (
+ WHERE ${single ? 'a.pmid=$2 AND' : '$1::text IS NULL OR'} EXISTS (
  SELECT 1 FROM article_collection ac JOIN collection col USING(collection_id)
  WHERE ac.article_id=a.article_id AND col.name=$1)
 ), disclosures AS MATERIALIZED (
@@ -49,7 +37,7 @@ WITH scope AS MATERIALIZED (
  JOIN article_keyword ak USING(article_id) JOIN keyword k USING(keyword_id) GROUP BY ak.article_id
 ), memberships AS (
  SELECT ac.article_id,string_agg(DISTINCT col.name,'; ' ORDER BY col.name) AS collections FROM scope
- JOIN article_collection ac USING(article_id) JOIN collection col USING(collection_id) WHERE col.name = ANY($2::text[]) GROUP BY ac.article_id
+ JOIN article_collection ac USING(article_id) JOIN collection col USING(collection_id) GROUP BY ac.article_id
 )
 SELECT a.pmid,a.title,a.abstract,a.journal,a.publication_year,a.publication_month,a.publication_day,
  a.pubmed_url,e.x,e.y,au.authors,au.authors_detail,t.keywords,
@@ -61,7 +49,7 @@ LEFT JOIN affiliations af USING(article_id) LEFT JOIN funders f USING(article_id
 LEFT JOIN terms t USING(article_id) LEFT JOIN memberships m USING(article_id)
 `;
 function buildSql(collection) {
-  return {sql: SQL_BASE,params:[collection || null,publishedCollections]};
+  return {sql: articleSql(),params:[collection || null]};
 }
 
 const MONTHS = {
@@ -136,7 +124,13 @@ export async function buildCsv({ collection } = {}) {
   const { sql, params } = buildSql(collection);
   return withPool(async (pool) => {
     const { rows } = await pool.query(sql, params);
-    const out = rows.map((r) => ({
+    const out = rows.map(articleRow);
+    return Papa.unparse(out);
+  });
+}
+
+function articleRow(r) {
+    return {
       pmid: r.pmid,
       title: r.title,
       abstract: r.abstract,
@@ -154,9 +148,17 @@ export async function buildCsv({ collection } = {}) {
       date: isoDate(r.publication_year, r.publication_month, r.publication_day),
       x: r.x,
       y: r.y,
-    }));
-    return Papa.unparse(out); // handles quoting/escaping
-  });
+    };
+}
+
+export async function articleDetail(db, collection, pmid) {
+  const sql = articleSql(true);
+  const {rows} = await db.query(sql,[collection,pmid]);
+  if (!rows.length) return null;
+  const row = articleRow(rows[0]);
+  delete row.collections;
+  row.cited_by_pmids ??= '';
+  return row;
 }
 
 // Match the DOI normalization used by the enrichment job, including proxy URLs.
@@ -208,5 +210,33 @@ export async function disclosureReasons(collection) {
         AND nullif(btrim(au.full_name),'') IS NOT NULL AND a.pmid IS NOT NULL
       ORDER BY a.pmid, author, organizations`, [collection]);
     return rows;
+  });
+}
+
+// Local E-Cigs coverage includes completed lookups with zero citations.
+export async function policyPilot() {
+  return withPool(async db => {
+    const {rows} = await db.query(`
+      SELECT a.pmid, l.doi, l.retrieved_at, d.policy_document_id AS id, d.title,
+        d.published_on::text AS date, d.document_url AS url, d.overton_url AS overton,
+        s.name AS source, s.country
+      FROM public.overton_lookup l JOIN public.article a USING(article_id)
+      LEFT JOIN public.policy_citation c USING(article_id)
+      LEFT JOIN public.policy_document d USING(policy_document_id)
+      LEFT JOIN public.policy_source s USING(source_id)
+      WHERE lower(trim(a.doi))=lower(trim(l.doi))
+        AND EXISTS (SELECT 1 FROM public.article_collection ac
+          JOIN public.collection c USING(collection_id)
+          WHERE ac.article_id=a.article_id AND c.name=$1)
+      ORDER BY a.pmid,d.policy_document_id`,
+      ['E-Cigs']);
+    const papers=new Map(), documents=new Map();
+    for(const {pmid,doi,retrieved_at,...doc} of rows){
+      papers.set(pmid,{pmid,doi,retrieved:retrieved_at});
+      if(!doc.id)continue;
+      if(!documents.has(doc.id))documents.set(doc.id,{...doc,pmids:[]});
+      documents.get(doc.id).pmids.push(pmid);
+    }
+    return {papers:[...papers.values()],documents:[...documents.values()]};
   });
 }

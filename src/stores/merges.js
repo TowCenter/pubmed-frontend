@@ -1,6 +1,5 @@
 import { writable, derived } from "svelte/store";
 import {selectedCollection,ALL_COLLECTIONS,slugify} from "./collectionFilter.js";
-import { selAuthors, selOrgs } from "./sharedFilters.js";
 
 // Node merges (variant org/author names combined into one canonical node) are
 // created in the COI network view but shared with the Semantic map, so a
@@ -53,8 +52,6 @@ function variants(group) {
 }
 // Start each visit with combined filters. A temporary raw-name comparison
 // must not disable groups on later visits. Explicit splits stay persisted.
-export const resolutionPreview = typeof location !== "undefined" &&
-  new URLSearchParams(location.search).get("resolved") === "1";
 export const combinedEnabled = writable(true);
 const suggestions = writable([]);
 const excludedKey = "coi-split-suggestions-v1";
@@ -89,7 +86,7 @@ function loadCoiGroups(collection){
   }
   return coiRequests.get(collection);
 }
-export function groupsFor(collectionStore){
+export function groupsFor(collectionStore, allowSharedOrgs=false){
   const coiGroups=derived(collectionStore,(collection,set)=>{
     set([]);
     if(typeof window==="undefined" || !collection || collection===ALL_COLLECTIONS)return;
@@ -99,18 +96,21 @@ export function groupsFor(collectionStore){
   },[]);
   return derived([mergeGroups,suggestions,combinedEnabled,splitSuggestions,coiGroups,collectionStore],
  ([allManual,auto,enabled,excluded,coi,collection])=>{
-  const manual=allManual.filter(g=>!g.collection||g.collection===collection);
+  const local=allManual.filter(g=>!g.collection||g.collection===collection);
+  const replaced=new Set(local.flatMap(g=>g.replacedGroups||[]));
+  const manual=local.filter(g=>!replaced.has(g.id));
+  const absorbed=new Set(manual.flatMap(g=>g.absorbedSuggestions||[]));
   if(!enabled)return manual;
   const result=[...manual];
   const taken=new Set(manual.flatMap(g=>g.members));
   const names=new Set(manual.map(g=>g.label+":"+g.name));
-  const blocked=g=>excluded.has(g.id)||g.priorIds?.some(id=>excluded.has(id));
+  const blocked=g=>absorbed.has(g.id)||excluded.has(g.id)||g.priorIds?.some(id=>excluded.has(id));
   const legacySplits=new Set(auto.filter(blocked).flatMap(g=>g.members));
   // A split must not cause smaller legacy groups to reappear underneath it.
   for(const g of coi)if(blocked(g))for(const id of g.members)taken.add(id);
   for(const g of [...coi,...auto]){
     const name=g.label+":"+g.name;
-    if(blocked(g)||names.has(name)||g.members.some(id=>taken.has(id)||legacySplits.has(id)))continue;
+    if(blocked(g)||names.has(name)||g.members.some(id=>(taken.has(id) && !(allowSharedOrgs && g.label==="Org"))||legacySplits.has(id)))continue;
     names.add(name);
     g.members.forEach(id=>taken.add(id));
     result.push(g);
@@ -119,12 +119,6 @@ export function groupsFor(collectionStore){
 });
 }
 export const effectiveGroups=groupsFor(selectedCollection);
-export function authorStores(groups){
-  return {
-    authorCanonical:derived(groups,g=>buildNameMap(g,"Author")),
-    authorAliases:aliases("Author",groups)
-  };
-}
 export const authorCanonical = derived(effectiveGroups, ($g) => buildNameMap($g, "Author"));
 export const orgCanonical = derived(effectiveGroups, ($g) => buildNameMap($g, "Org"));
 
@@ -135,13 +129,6 @@ function aliases(label,store=effectiveGroups) {
 export const authorAliases = aliases("Author");
 export const orgAliases = aliases("Org");
 
-// Remap already-selected names when suggestions arrive or a group is changed.
-for (const [mapping,selection] of [[authorCanonical,selAuthors],[orgCanonical,selOrgs]]) {
-  mapping.subscribe(names => selection.update(values => {
-    if (!values.some(v => names.has(v) && names.get(v) !== v)) return values;
-    return [...new Set(values.map(v => names.get(v) || v))];
-  }));
-}
 if (typeof window !== "undefined") {
   window.addEventListener("storage", event => {
     if (event.key === KEY) mergeGroups.set(load());

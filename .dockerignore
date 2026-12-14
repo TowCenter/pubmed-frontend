@@ -1,0 +1,9 @@
+**
+!package.json
+!package-lock.json
+!src/**
+!index.html
+!db-export.mjs
+!private-server.mjs
+!vite.config.js
+!pg-data-plugin.mjs

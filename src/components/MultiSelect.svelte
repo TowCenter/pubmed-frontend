@@ -14,6 +14,7 @@
   let expanded = false;
   export let aliases = null;
   export let namesOnly = false;
+  export let groupSizes = null;
   export let selected = [];
   export let placeholder = "Search…";
   export let label = "";
@@ -74,7 +75,7 @@
   {#if label}<span class="lbl">{label}</span>{/if}
   <div class="box">
     {#each selected as item (item)}
-      <span class="chip" style="background:{colors?.get(item) || color}" title={aliases?.get(item)?.join(" · ")}>{item}{#if !namesOnly && aliases?.get(item)?.length>1} ×{aliases.get(item).length}{/if}<button on:click={() => remove(item)} aria-label="remove">×</button></span>
+      <span class="chip" style="background:{colors?.get(item) || color}" title={namesOnly ? undefined : aliases?.get(item)?.join(" · ")}>{item}{#if groupSizes?.get(item)>1} ×{groupSizes.get(item)}{:else if !namesOnly && aliases?.get(item)?.length>1} ×{aliases.get(item).length}{/if}<button on:click={() => remove(item)} aria-label="remove">×</button></span>
     {/each}
     <input
       aria-label={label || placeholder}
@@ -104,10 +105,11 @@
         <li role="option" aria-selected={i === activeIndex} class:active={i === activeIndex}
             on:mousedown|preventDefault={() => add(m)}
             on:mouseenter={() => (activeIndex = i)}>
-          <span class="opt-name" title={aliases?.get(m)?.join(" · ")}>{m}{#if !namesOnly && aliases?.get(m)?.length>1} · ×{aliases.get(m).length}
+          <span class="opt-name" title={namesOnly ? undefined : aliases?.get(m)?.join(" · ")}>{m}{#if !namesOnly && aliases?.get(m)?.length>1} · ×{aliases.get(m).length}
             {#if q && !normalize(m).includes(q)}<small>{aliases.get(m).find(n => normalize(n).includes(q))}</small>{/if}
           {/if}</span>
-          {#if meta && meta.get(m) != null}<span class="opt-meta">{meta.get(m)}</span>{/if}
+          {#if groupSizes?.get(m)>1}<span class="opt-meta">×{groupSizes.get(m)}</span>
+          {:else if meta && meta.get(m) != null}<span class="opt-meta">{meta.get(m)}</span>{/if}
         </li>
       {/each}
     </ul>

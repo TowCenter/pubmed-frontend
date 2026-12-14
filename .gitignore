@@ -55,5 +55,12 @@ public/disclosures-*.json
 output/
 __pycache__/
 *.py[cod]
+/private-dist/
 
-data/affiliation-lineage.json
+# Dashboard snapshots and local research material stay outside source control.
+/public/*
+!/public/.nojekyll
+/data/
+/notebooks/
+/*.ipynb
+/*.csv

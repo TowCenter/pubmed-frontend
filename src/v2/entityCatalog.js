@@ -44,3 +44,28 @@ export function remapSelection(selected, canonical) {
   if (!selected.some(name => canonical.has(name) && canonical.get(name) !== name)) return selected;
   return [...new Set(selected.map(name => canonical.get(name) || name))];
 }
+
+// Include picker-only entries without persisting synthetic groups. Search aliases
+// can include registry synonyms that aren't actual source nodes.
+export function combinedEntries(groups, authors, organizations, raw) {
+  const entries = [...groups].sort((a,b) => b.members.length - a.members.length);
+  const known = new Set(groups.map(g => g.label + ':' + g.name));
+  for (const [label, prefix, catalog] of [['Org','o:',organizations], ['Author','a:',authors]]) {
+    for (const name of catalog.items) {
+      if (known.has(label + ':' + name)) continue;
+      const memberNames = [...new Set([name, ...(catalog.aliases.get(name) || [])])]
+        .filter(n => raw.has(prefix + n));
+      if (!memberNames.length) memberNames.push(name);
+      entries.push({label, name, ungrouped:true, id:'single:' + prefix + name,
+        memberNames, members:memberNames.map(n => prefix + n)});
+    }
+  }
+  return entries;
+}
+
+export function matchesEntry(entry, query, authors, organizations) {
+  const catalog = entry.label === 'Org' ? organizations : authors;
+  const match = text => text.toLowerCase().includes(query);
+  return match(entry.name) || entry.memberNames.some(match) ||
+    !!catalog.aliases.get(entry.name)?.some(match);
+}

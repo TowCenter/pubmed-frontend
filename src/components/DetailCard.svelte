@@ -1,16 +1,8 @@
 <script>
   import DisclosureReasons from "./DisclosureReasons.svelte";
-  import { authorCanonical, orgCanonical, authorAliases, orgAliases } from "../stores/merges.js";
-  import { createEventDispatcher } from 'svelte';
-
-  const dispatch = createEventDispatcher();
-
   export let hoveredData;
-  export let domainColumn;
   export let data;
   export let searchQuery = "";
-  export let isPinned = false;
-  export let descriptionOverride = null;
 
   import HighlightedText from "./HighlightedText.svelte";
   import { articleUrl } from "../lib/articleText.js";
@@ -46,6 +38,12 @@
 
   import { parseAuthorsDetail } from "../lib/columnValues.js";
 
+  export let identity;
+  function resolvedList(text, names, shared) {
+    if (!names) return text;
+    const values = text.split('; ').flatMap(value => shared?.get(value) || [names.get(value) || value]);
+    return [...new Set(values)].join('; ');
+  }
   $: authorsDetail = parseAuthorsDetail(
     hoveredData && hoveredData.authors_detail,
     hoveredData && hoveredData.authors,
@@ -54,12 +52,6 @@
 
 <div class="detail-card">
   {#if hoveredData}
-    {#if isPinned}
-      <div class="pin-header">
-        <span class="pin-indicator">📌 Pinned</span>
-        <button class="unpin-btn" on:click={() => dispatch('unpin')}>✕</button>
-      </div>
-    {/if}
     <div class="pmid-date-line">
       {#if hoveredData.pmid || hoveredData.PMID}
         <a
@@ -91,18 +83,12 @@
         <ul class="author-tree">
           {#each authorsDetail as author (author)}
             <li class="author-node" class:has-coi={author.coi.length}>
-              <span class="author-name">{$authorCanonical.get(author.name) || author.name}</span>
-              {#if $authorCanonical.has(author.name)}
-                <small class="source-name">×{$authorAliases.get($authorCanonical.get(author.name))?.length} · Extracted as {author.name}</small>
-              {/if}
+              <span class="author-name">{identity.authors.get(author.name) || author.name}</span>
               {#if author.coi.length}
                 <ul class="coi-list">
-                  {#each author.coi as org (org)}
+                  {#each [...new Set(author.coi.flatMap(n => identity?.shared?.get(n) || [identity?.orgs.get(n) || n]))] as org (org)}
                     <li class="coi-item" title="Disclosed conflict of interest">
-                      {$orgCanonical.get(org) || org}
-                      {#if $orgCanonical.has(org)}
-                        <small class="source-name">×{$orgAliases.get($orgCanonical.get(org))?.length} · Extracted as {org}</small>
-                      {/if}
+                      {org}
                     </li>
                   {/each}
                 </ul>
@@ -113,10 +99,10 @@
       </div>
     {/if}
     {#if hoveredData.pmid && authorsDetail.some(a=>a.coi.length)}
-      <DisclosureReasons node={{label:"Paper",name:String(hoveredData.pmid)}} />
+      <DisclosureReasons {identity} node={{label:"Paper",name:String(hoveredData.pmid)}} />
     {/if}
-    {#if hoveredData.funding}<details class="section"><summary>Funding</summary>{hoveredData.funding}</details>{/if}
-    {#if hoveredData.affiliations}<details class="section"><summary>Author affiliations</summary>{hoveredData.affiliations}</details>{/if}
+    {#if hoveredData.funding}<details class="section"><summary>Funding</summary>{resolvedList(hoveredData.funding, identity?.orgs, identity?.shared)}</details>{/if}
+    {#if hoveredData.affiliations}<details class="section"><summary>Author affiliations</summary>{resolvedList(hoveredData.affiliations, identity?.orgs, identity?.shared)}</details>{/if}
     {#if (hoveredData.keywords ?? hoveredData['mesh terms']) != null && (hoveredData.keywords ?? hoveredData['mesh terms']) !== ''}
       {@const terms = parseMeshTerms(hoveredData.keywords ?? hoveredData['mesh terms'])}
       {#if terms.length > 0}
@@ -149,8 +135,6 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="pmid-link"
-                on:mouseenter={() => dispatch('citingPmidHover', { pmid })}
-                on:mouseleave={() => dispatch('citingPmidHover', { pmid: null })}
               >{pmid}</a>
             {/each}
             {#if citedInDataset.length > 20}
@@ -164,18 +148,10 @@
     {:else if hoveredData.citationCount === 0}
       <p class="impact-none">Not cited by other articles in this set.</p>
     {/if}
-    {#if descriptionOverride}
-      {#if descriptionOverride(domainColumn, hoveredData[domainColumn])}
-        <p><em>{descriptionOverride(domainColumn, hoveredData[domainColumn])}</em></p>
-      {/if}
-    {/if}
     <div class="section section-abstract">
       <p class="section-label">Abstract</p>
       <p class="article-text-content"><HighlightedText text={hoveredData.abstract ?? hoveredData.text ?? ''} query={searchQuery} /></p>
     </div>
-  {:else}
-    <p class="placeholder-intro">Each dot represents an article. When the dots are closer together, the articles are similar in meaning.</p>
-    <p class="placeholder-text">{isPinned ? 'Click on a circle to pin it here.' : 'Hover over a circle to see details here.'}</p>
   {/if}
 </div>
 
@@ -243,7 +219,6 @@
   }
 
   /* Author → disclosed-COI hierarchy (indented tree with connector lines). */
-  .source-name { display:block; color:var(--cjr-text-muted); font-size:11px; }
   .author-tree {
     list-style: none;
     margin: 0;
@@ -365,55 +340,10 @@
     color: var(--cjr-text);
   }
 
-  .placeholder-intro {
-    font-size: 0.9rem;
-    line-height: 1.5;
-    color: var(--cjr-text);
-    margin: 0 0 0.75rem 0;
-  }
-
-  .placeholder-text {
-    color: var(--cjr-text-muted);
-    font-style: italic;
-  }
-
   :global(.detail-card mark) {
     background-color: rgba(222, 90, 53, 0.25);
     color: var(--cjr-text);
     padding: 0 2px;
   }
 
-  .pin-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 0;
-    margin-bottom: 0.5rem;
-  }
-
-  .pin-indicator {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--cjr-blue);
-  }
-
-  .unpin-btn {
-    background: transparent;
-    border: none;
-    font-size: 1.2rem;
-    cursor: pointer;
-    color: var(--cjr-text-muted);
-    padding: 0;
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0;
-  }
-
-  .unpin-btn:hover {
-    background: rgba(0, 0, 0, 0.06);
-    color: var(--cjr-text);
-  }
 </style>

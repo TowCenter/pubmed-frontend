@@ -1,4 +1,4 @@
-"""Build the standalone E-Cigs map from V1's PubMed export."""
+"""Build a semantic map from a collection export."""
 import sys
 slug=sys.argv[1] if len(sys.argv)>1 else 'e-cigs'
 import re

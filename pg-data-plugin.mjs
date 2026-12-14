@@ -1,90 +1,58 @@
-/**
- * Vite dev-server plugin: serve article data from RDS / Aurora PostgreSQL.
- *
- * Exposes:
- *   GET /api/collections     -> JSON array of collection names with articles
- *   GET /api/articles.csv?collection=<slug>
- *                             -> CSV for just that collection (required —
- *                                the app never fetches the full, unscoped set)
- *
- * Only active during `vite dev` (apply: 'serve'). The production build
- * (GitHub Pages) has no server — there the app loads static files exported
- * from the same queries at deploy time (see scripts/export-db.mjs, wired up
- * as the `predeploy` npm script).
- *
- * Query + connection live in ./db-export.mjs so dev and the deployed
- * snapshot can't drift.
- */
+import { policyPilot } from "./db-export.mjs";
 
-import { buildCsv, listCollections } from './db-export.mjs';
-import { collectionForSlug } from './src/lib/collectionSlug.js';
+function fail(res, status, error) {
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  res.end(JSON.stringify({ error }));
+}
+
+function dataError(res, error) {
+  if (res.headersSent || res.destroyed) return;
+  console.error("[pg-data] request failed", error.code || "unknown");
+  fail(res, 500, "Article data unavailable");
+}
+
+export function guardRequest(req, res, next) {
+  const host = req.headers.host;
+  const origin = req.headers.origin;
+  if (
+    !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host) ||
+    (origin && origin !== "http://" + host && origin !== "https://" + host) ||
+    req.headers["sec-fetch-site"] === "cross-site"
+  ) {
+    return fail(res, 403, "Forbidden");
+  }
+  if (req.url.startsWith("/api/")) {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-cache");
+    if (!["GET", "HEAD"].includes(req.method)) {
+      res.setHeader("Allow", "GET, HEAD");
+      return fail(res, 405, "Method not allowed");
+    }
+    if (req.url.split("?")[0] !== "/api/policy/e-cigs") {
+      return fail(res, 404, "Unknown endpoint");
+    }
+  }
+  next();
+}
 
 export default function pgDataPlugin() {
-  let collectionsCache = null; // cache the collection-name list for the dev session
-  let collectionsInFlight = null;
-  const csvCache = new Map();     // slug -> CSV string, one entry per collection
-  const csvInFlight = new Map();  // slug -> in-flight query promise (dedupe concurrent requests)
-
-  async function getCollections() {
-    if (!collectionsCache) {
-      if (!collectionsInFlight) collectionsInFlight = listCollections();
-      collectionsCache = await collectionsInFlight;
-    }
-    return collectionsCache;
-  }
-
   return {
-    name: 'pg-article-data',
-    apply: 'serve',
+    name: "pg-article-data",
+    apply: "serve",
 
     configureServer(server) {
-      server.middlewares.use('/api/collections', async (req, res) => {
+      server.middlewares.use(guardRequest);
+      server.middlewares.use("/api/policy/e-cigs", async (req, res) => {
         try {
-          const collections = await getCollections();
-          res.setHeader('Content-Type', 'application/json');
-          res.writeHead(200);
-          res.end(JSON.stringify(collections));
+          const sample = await policyPilot();
+          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Cache-Control", "private, no-store");
+          res.end(JSON.stringify(sample));
         } catch (e) {
-          console.error('[pg-data] error:', e.message);
-          res.setHeader('Content-Type', 'application/json');
-          res.writeHead(500);
-          res.end(JSON.stringify({ error: String(e.message) }));
-        }
-      });
-
-      server.middlewares.use('/api/articles.csv', async (req, res) => {
-        try {
-          const qIndex = req.url.indexOf('?');
-          const params = new URLSearchParams(qIndex >= 0 ? req.url.slice(qIndex) : '');
-          const slug = params.get('collection') || '';
-          if (!slug) throw new Error('Missing required ?collection= query param');
-
-          const collections = await getCollections();
-          const collection = collectionForSlug(collections, slug);
-          if (!collection) throw new Error(`Unknown collection slug "${slug}"`);
-
-          if (!csvCache.has(slug)) {
-            if (!csvInFlight.has(slug)) {
-              console.log(`[pg-data] querying PostgreSQL (${collection})…`);
-              const t = Date.now();
-              csvInFlight.set(
-                slug,
-                buildCsv({ collection }).then((csv) => {
-                  console.log(`[pg-data] ready (${((Date.now() - t) / 1000).toFixed(1)}s, ${csv.length} bytes)`);
-                  return csv;
-                }),
-              );
-            }
-            csvCache.set(slug, await csvInFlight.get(slug));
-          }
-          res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-          res.writeHead(200);
-          res.end(csvCache.get(slug));
-        } catch (e) {
-          console.error('[pg-data] error:', e.message);
-          res.setHeader('Content-Type', 'application/json');
-          res.writeHead(500);
-          res.end(JSON.stringify({ error: String(e.message) }));
+          dataError(res, e);
         }
       });
     },

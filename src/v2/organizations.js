@@ -1,3 +1,4 @@
+import {groupVariants,sharedOrganizations} from './organizationVariants.js';
 import {companyGroups} from './companyAliases.js';
 // Only an unambiguous registry ID can connect a raw name to a registry record.
 export function resolveOrganizations(rows,groups,excluded,coiNames=[],affiliations,funding){
@@ -38,6 +39,9 @@ export function resolveOrganizations(rows,groups,excluded,coiNames=[],affiliatio
     result.aliases.set(group.name,group.memberNames);
     for(const raw of group.memberNames)result.canonical.set(raw,group.name);
   }
+  groupVariants(result,excluded,coiNames,affiliations,funding);
+  result.shared=sharedOrganizations(result.groups);
+  for(const raw of result.shared.keys())result.canonical.delete(raw);
   return result;
 }
 function registryGroups(rows,groups,excluded,coiNames){
@@ -78,7 +82,7 @@ function registryGroups(rows,groups,excluded,coiNames){
     additions.push({id,label:'Org',name,memberNames,members:memberNames.map(n=>'o:'+n),
       reason:'Matched to '+labels.get(ror)+' · '+ror,ror,priorIds:base?[base.id]:[],provisional:base?.provisional});
   }
-  const resolved=[...groups.filter(g=>!replaced.has(g.id)),...additions];
+  const resolved=[...groups.filter(g=>!replaced.has(g.id)).map(g=>({...g})),...additions];
   const aliases=new Map(),canonical=new Map();
   for(const g of resolved)if(g.label==='Org'){
     const names=g.memberNames||g.members.map(m=>m.slice(2));
@@ -91,18 +95,21 @@ function registryGroups(rows,groups,excluded,coiNames){
   return {groups:resolved,aliases,canonical};
 }
 
-export function organizationOptions(options,canonical){
+export function organizationOptions(options,canonical,shared=new Map()){
   const result={};
   for(const [field,source] of Object.entries(options)){
     const papers=new Map(),aliases=new Map();
     for(const [name,ids] of source.papers){
       const names=[name,...(source.aliases?.get(name)||[])];
       const matches=new Set(names.map(n=>canonical.get(n)).filter(Boolean));
-      const label=matches.size===1?[...matches][0]:name;
+      const targets=new Set(names.flatMap(n=>shared.get(n)||[]));
+      if(!targets.size)targets.add(matches.size===1?[...matches][0]:name);
+      for(const label of targets){
       if(!papers.has(label))papers.set(label,new Set());
       for(const id of ids)papers.get(label).add(id);
       if(!aliases.has(label))aliases.set(label,new Set());
       for(const n of names)aliases.get(label).add(n);
+      }
     }
     for(const [name,set] of aliases){
       if(set.size===1 && set.has(name))aliases.delete(name);
@@ -135,6 +142,10 @@ export function organizationCatalog(rows, affiliations, funding, resolved) {
   }
   for (const paper of rows) {
     for (const raw of paper.orgs) {
+      if (resolved.shared?.has(raw)) {
+        for (const name of resolved.shared.get(raw)) add(name,paper.pmid);
+        continue;
+      }
       const name = resolved.canonical.get(raw) || raw;
       spellings.set(raw.toLowerCase(), name);
       add(name, paper.pmid);
@@ -142,6 +153,10 @@ export function organizationCatalog(rows, affiliations, funding, resolved) {
   }
   for (const paper of rows) {
     for (const [, raw] of affiliations[paper.pmid] || []) {
+      if (resolved.shared?.has(raw)) {
+        for (const name of resolved.shared.get(raw)) add(name,paper.pmid);
+        continue;
+      }
       const name = institution(raw);
       add(name, paper.pmid);
       addAlias(name, raw);

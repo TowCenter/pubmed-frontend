@@ -6,8 +6,6 @@
   import {readable} from 'svelte/store';
   export let slug;
   export let collection=collections.get(slug);
-  export let embeddedMap=false;
-  import {networkArticles,mapActivePmids} from '../stores/sharedFilters.js';
   const datasetTitle=slug==='e-cigs'?'E-cigarette':collection;
   const suffix=slug==='e-cigs'?'':'-'+slug;
   import {fly} from 'svelte/transition';
@@ -19,8 +17,17 @@
 
   import CombinedNodes from './CombinedNodes.svelte';
   import Explore from './Explore.svelte';
-  const hasPolicy=false;
-  let policy=false, policyPreset=false, sample;
+  const hasPolicy=import.meta.env.DEV && slug==='e-cigs';
+  let policy=hasPolicy, policyPreset=false, sample, policyError=false;
+  async function loadPolicy(){
+    policyError=false;
+    try{
+      const res=await fetch('/api/policy/e-cigs',{cache:'no-store'});
+      if(!res.ok)throw Error();
+      sample=await res.json();
+    }catch{policyError=true}
+  }
+  onMount(()=>{if(hasPolicy)void loadPolicy()});
 
   import RelationshipKey from './RelationshipKey.svelte';
   import {typeIndex,typeName} from './explore.js';
@@ -47,21 +54,27 @@
   import {buildInstitutionOptions} from '../lib/institutionSearch.js';
 
   import {groupsFor,splitSuggestions} from '../stores/merges.js';
-  const effectiveGroups=groupsFor(readable(collection));
+  const effectiveGroups=groupsFor(readable(collection),true);
   import {datasetGroups,authorCatalog,remapSelection} from './entityCatalog.js';
   import {resolveOrganizations,organizationOptions,organizationCatalog} from './organizations.js';
   $: coiNames=new Set(allPapers.flatMap(p=>p.orgs));
   let metadata=null, metadataRequest;
   $: scopedGroups=datasetGroups($effectiveGroups,allPapers,metadata?.affiliations || {},rawOptions);
   $: authors=authorCatalog(allPapers,scopedGroups);
-  $: resolved=resolveOrganizations(metadata?.types||[],scopedGroups,$splitSuggestions,coiNames,metadata?.affiliations,rawOptions.funding);
+  $: excludedGroups=new Set([...$splitSuggestions,...scopedGroups.flatMap(g=>g.absorbedSuggestions||[])]);
+  $: resolved=resolveOrganizations(metadata?.types||[],scopedGroups,excludedGroups,coiNames,metadata?.affiliations,rawOptions.funding);
+  import {journalIndex,journalSelection,restrictPapers} from './journals.js';
+  let selectedJournals=[];
+  $: journals=journalIndex(allPapers);
+  $: journalIds=journalSelection(journals,selectedJournals);
+  import {expandShared} from './organizationVariants.js';
   import {startNetwork} from './networkClient.js';
 
   export let people=[], orgs=[], pmids=[];
   let institutions=[], institutionError=false;
   $: ids=network?[]:allPapers.map(p=>p.pmid).sort();
   $: rawOptions=buildInstitutionOptions(allPapers,institutions);
-  $: options=organizationOptions(rawOptions,resolved.canonical);
+  $: options=organizationOptions(rawOptions,resolved.canonical,resolved.shared);
   $: {
     const names=remapSelection(people,authors.canonical);
     if(names!==people)people=names;
@@ -73,8 +86,9 @@
 
   $: entityCount=people.length+orgs.length+pmids.length;
 
-  $: mapScope=network?[]:allPapers;
+  $: mapScope=showMap?allPapers:[];
   $: mapPapers=mapScope.filter(p=>{
+    if(journalIds && !journalIds.has(p.pmid))return false;
     const tests=[
       ...people.map(name=>authors.papers.get(name)?.has(p.pmid)),
       ...orgs.map(name=>catalog.papers.get(name)?.has(p.pmid)),
@@ -83,8 +97,15 @@
     return !tests.length || (logic==='AND'?tests.every(Boolean):tests.some(Boolean));
   });
   let networkItems={Author:[],Org:[],Paper:[]};
+  $: orgGroupSizes = new Map(resolved.groups
+    .filter(group => group.label === 'Org' && group.members.length > 1)
+    .map(group => [group.name, group.members.length]));
   $: catalog=organizationCatalog(allPapers,metadata?.affiliations || {},options.funding,resolved);
-  let network=false, source, networkError=false;
+  const viewNames=['Semantic Map','Network'];
+  let view=0;
+  $: network=view!==0;
+  $: showMap=view!==1;
+  let source, networkError=false;
   let loadedFiles=0, institutionsReady=false, painted=false, loadingSource=false;
   $: completed=loadedFiles+Number(ready)+Number(institutionsReady);
   const nextPaint=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
@@ -98,7 +119,7 @@
       schedule();
     }catch{labelError=true;}
   }
-  $: if(ready && !network && !mapLabelsRequested)loadLabels(allPapers);
+  $: if(ready && showMap && !mapLabelsRequested)loadLabels(allPapers);
   async function loadAsset(file){
     const res=await fetch(import.meta.env.BASE_URL+file+suffix+'.json');
     if(!res.ok)throw Error('Unavailable: '+file);
@@ -113,18 +134,22 @@
     return metadataRequest;
   }
   async function switchView(next){
-    network=next;
+    view=next;
     clear();
-    if(!next){await tick();resize();return;}
+    if(next===0){await tick();resize();return;}
     if(!source && !loadingSource){
       loadingSource=true;
       loadedFiles=0;
       networkError=false;
       try {
+        const track = async (request, count = 1) => {
+          const data = await request;
+          loadedFiles += count;
+          return data;
+        };
         const [base,registry,layout]=await Promise.all([
-          loadAsset('v2-network'),loadMetadata(),loadAsset('v2-layout')
+          track(loadAsset('v2-network')),track(loadMetadata(), 2),track(loadAsset('v2-layout'))
         ]);
-        loadedFiles=4;
         await nextPaint();
         source={...base,...registry,layout};
       }catch{networkError=true;}finally{loadingSource=false;}
@@ -133,13 +158,13 @@
   function resetFilters(){
     citeSet=false;citeHover=false;
     if(network){relation=defaultRelation;hiddenRelations=[];}
-    policyPreset=false;policy=hasPolicy;logic='AND';type='';resetKey++;people=[];orgs=[];pmids=[];
+    policyPreset=false;policy=hasPolicy;logic='AND';type='';selectedJournals=[];resetKey++;people=[];orgs=[];pmids=[];
     start=first;end=last;query='';scope=Object.keys(fields);mode='Highlight';
   }
   const fields = {title:'Title', abstract:'Abstract', keywords:'Keywords / MeSH'};
   let query='', scope=Object.keys(fields), mode='Highlight', matches=null;
   let worker, timer, request=0, searching=false, searchError=false;
-  const url=new URL(import.meta.env.BASE_URL+'data-with-xy-'+slug+'.csv',location.href).href;
+  const url=import.meta.env.PROD ? '/api/'+slug+'/' : new URL(import.meta.env.BASE_URL+'data-with-xy-'+slug+'.csv',location.href).href;
   let record=null, detailError=false, mouseX=0, mouseY=0, tooltip, panelWidth=0;
   let citeSet=false, citeHover=false, citing=null, citationStatus='idle';
   function loadCitations(){
@@ -147,7 +172,7 @@
     initWorker();
     worker.postMessage({url,citationIndex:true});
   }
-  $: if(!network && (citeSet || citeHover) && citationStatus==='idle')loadCitations();
+  $: if(showMap && (citeSet || citeHover) && citationStatus==='idle')loadCitations();
   function citingWithin(index, sources, displayed){
     const ids=new Set();
     for(const source of sources)for(const id of index.get(source) || []){
@@ -268,7 +293,7 @@
   const x=p=>width/2+(p.x-cx)*scale;
   const y=p=>height/2-(p.y-cy)*scale;
   function schedule(){
-    if(ready && !network && !frame) frame=requestAnimationFrame(draw);
+    if(ready && showMap && !frame) frame=requestAnimationFrame(draw);
   }
   function draw(){
     frame=null;
@@ -316,7 +341,7 @@
   }
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    if(!w || !h || (embeddedMap && w===width && h===height && scale===Math.min(w/mapWidth,h/mapHeight)))return;
+    if(!w || !h)return;
     width=w; height=h;
     const dpr=Math.min(window.devicePixelRatio||1,3);
     canvas.width=Math.round(width*dpr); canvas.height=Math.round(height*dpr);
@@ -347,14 +372,8 @@
   function datedRows(rows,from,to,min,max){
     return from===min && to===max ? rows : rows.filter(p=>p.year && +p.year>=from && +p.year<=to);
   }
-  $: mapFiltered=!network && !!(matches || entityCount || start!==first || end!==last);
+  $: mapFiltered=showMap && !!(matches || journalIds || entityCount || start!==first || end!==last);
   $: mapDated=datedRows(mapPapers,start,end,first,last);
-  $: if (embeddedMap && ready) {
-    const scoped=datedRows(mapScope,start,end,first,last).filter(p =>
-      (mode!=='Filter' || !matches || matches.has(p.pmid)));
-    mapActivePmids.set(new Set(scoped.map(p=>p.pmid)));
-  }
-  $: if (embeddedMap) networkArticles.set(allPapers.map(p=>({...p,coi_org:p.orgs})));
   $: mapResults=matches ? mapDated.filter(p=>matches.has(p.pmid)) : mapDated;
   function launch(rows,data,groups,options,index){
     client?.close();
@@ -368,7 +387,8 @@
   }
   $: if(ready && institutionsReady && source){
     retry;
-    client=launch(allPapers,source,resolved.groups,options,orgIndex);
+    const expanded=expandShared(source,resolved.groups,resolved.shared);
+    client=launch(allPapers,expanded.source,expanded.groups,options,orgIndex);
   }
   let filterVersion=0,lastFilter;
   function queueFilter(engine,query,delay){
@@ -390,7 +410,7 @@
       updating=false;
     }),delay);
   }
-  $: articleMatches=mode==='Filter'?matches:null;
+  $: articleMatches=restrictPapers(journalIds,mode==='Filter'?matches:null);
   $: filterMatches=policyPreset
     ? new Set((sample?.papers||[]).map(p=>p.pmid).filter(id=>!articleMatches || articleMatches.has(id)))
     : articleMatches;
@@ -400,13 +420,13 @@
   }
   $: if(ready){
     visibleIds=new Set(mapResults.map(p=>p.pmid));
-    if(!network)tree=quadtree(mapResults,p=>p.x,p=>p.y);
+    if(showMap)tree=quadtree(mapResults,p=>p.x,p=>p.y);
     hover=null;
     schedule();
   }
-  $: if(selected && !network && !visibleIds.has(selected.pmid))selected=null;
+  $: if(selected && showMap && !visibleIds.has(selected.pmid))selected=null;
   $: active=hover || selected;
-  $: if(ready && !network){active;mode;mapFiltered;visibleIds;citationIds;schedule();}
+  $: if(ready && showMap){active;mode;mapFiltered;visibleIds;citationIds;schedule();}
   onMount(()=>{
 
     const controller=new AbortController();
@@ -439,7 +459,7 @@
         ready=true;
         resize();
       }).catch(e=>{if(e.name!=='AbortError')error='Could not load the '+collection+' map.'});
-    return ()=>{if(embeddedMap){networkArticles.set([]);mapActivePmids.set(null);}clearTimeout(filterTimer);client?.close();clearTimeout(timer);worker?.terminate();controller.abort();observer.disconnect();cancelAnimationFrame(frame);select(canvas).on('.zoom',null)};
+    return ()=>{clearTimeout(filterTimer);client?.close();clearTimeout(timer);worker?.terminate();controller.abort();observer.disconnect();cancelAnimationFrame(frame);select(canvas).on('.zoom',null)};
   });
 </script>
 
@@ -453,7 +473,7 @@
             {/each}
           </div>
           <button class="clear-filters" on:click={resetFilters}
-            disabled={!network && !citeSet && !citeHover && !type && !entityCount && start===first && end===last && !query && scope.length===Object.keys(fields).length && mode==='Highlight'}>Clear all</button>
+            disabled={!network && !citeSet && !citeHover && !type && !journalIds && !entityCount && start===first && end===last && !query && scope.length===Object.keys(fields).length && mode==='Highlight'}>Clear all</button>
         </div>
         <div class="entry">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6"/><path d="M12.5 12.5L18 18"/></svg>
@@ -491,11 +511,11 @@
     </div>
     {/if}
     <div class="pickers">
-      <MultiSelect label="Author" placeholder="Add author…" items={authors.items} aliases={authors.aliases} bind:selected={people} color="#254c6f"/>
+      <MultiSelect namesOnly label="Author" placeholder="Add author…" items={authors.items} aliases={authors.aliases} bind:selected={people} color="#254c6f"/>
       {#if (metadata && institutionsReady) || institutionError}
-        <MultiSelect label="Organization" placeholder="Add organization…" items={catalog.items} aliases={catalog.aliases} bind:selected={orgs} color="#bb4923"/>
+        <MultiSelect namesOnly label="Organization" placeholder="Add organization…" items={catalog.items} groupSizes={orgGroupSizes} aliases={catalog.aliases} bind:selected={orgs} color="#bb4923"/>
       {:else}
-        <small role="status">Loading organizations…</small>
+        <small role="status">Loading organizations…<progress aria-label="Loading organizations"></progress></small>
       {/if}
       {#if !network || networkItems.Paper.length || pmids.length}
         <MultiSelect label="PMID" placeholder="Add PMID…" items={network?networkItems.Paper:ids} bind:selected={pmids}/>
@@ -506,29 +526,27 @@
 {/snippet}
 
 <svelte:window on:keydown={e=>{if(e.key==='Escape' && !canvas?.closest('[inert]'))clear()}}/>
-<main class:embedded={embeddedMap}>
+<main>
   <section aria-label="Filters">
-    {#if !embeddedMap}
     <h1><select aria-label="Research dataset" value={slug} on:change={e=>{const next=e.currentTarget.value;e.currentTarget.value=slug;changeDataset(next)}}>
-      {#each inventory as item}
+      {#each inventory as item (item.name)}
         <option value={item.slug} disabled={!item.papers}>{item.slug==='e-cigs'?'E-cigarette':item.name}{item.papers?' research':' (no papers)'}</option>
       {/each}
     </select></h1>
     <div class="view-tabs" role="tablist" aria-label="Research views">
-      {#each ['Semantic Map','Network'] as name,i (name)}
-        <button role="tab" id={'view-'+i} aria-controls="research-panel" aria-selected={network===(i===1)}
-          tabindex={network===(i===1)?0:-1}
-          on:click={()=>{if(network!==(i===1))switchView(i===1)}}
+      {#each viewNames as name,i (name)}
+        <button role="tab" id={'view-'+i} aria-controls="research-panel" aria-selected={view===i}
+          tabindex={view===i?0:-1}
+          on:click={()=>{if(view!==i)switchView(i)}}
           on:keydown={e=>{
             if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
             e.preventDefault();
-            const next=e.key==='Home'?0:e.key==='End'?1:1-i;
+            const next=e.key==='Home'?0:e.key==='End'?viewNames.length-1:(i+(e.key==='ArrowLeft'?-1:1)+viewNames.length)%viewNames.length;
             e.currentTarget.parentElement.children[next].focus();
-            if(next!==i)switchView(next===1);
+            if(next!==i)switchView(next);
           }}>{name}</button>
       {/each}
     </div>
-    {/if}
     {#if ready}
       {#if network}
         <RelationshipKey bind:relation bind:hiddenRelations bind:expansion {hasPolicy} coverage={sample?.papers.length} bind:policy bind:policyPreset/>
@@ -539,10 +557,15 @@
             {#each typeOptions as option (option)}<option value={option}>{typeName(option)}</option>{/each}
           </select>
         </label>
+        {#if policy && !sample && !policyError}<small>Loading policy citations…</small>{/if}
+        {#if policy && policyError}<button on:click={loadPolicy}>Retry Overton citations</button>{/if}
       {/if}
       {#if !network}
         {@render articleSearch()}
       {/if}
+      <section class="filter-group pickers">
+        <MultiSelect label="Journal" placeholder="Search journals…" items={journals.items} meta={journals.counts} bind:selected={selectedJournals}/>
+      </section>
       <section class="filter-group">
         <h2>Publication year {#if start!==first || end!==last}<output aria-label="Selected publication years">{selectedYears}</output>{/if}</h2>
       <div class="dates">
@@ -586,7 +609,7 @@
       </div>
       </section>
       {#if network}{@render articleSearch()}{/if}
-      {#if !network}
+      {#if showMap}
         {@render entitySearch()}
         <section class="filter-group">
           <h2>Citation highlight <InfoTip label="Citation highlight help">Green dashed rings mark papers that cite the active set or the pinned or hovered paper. Active set takes priority when both are on.</InfoTip></h2>
@@ -605,23 +628,23 @@
     {#if labelError}
       <p>Map labels could not load.</p>
     {/if}
-    {#if network && source && ready}<CombinedNodes {source} options={rawOptions} effective={resolved.groups} bind:people bind:orgs/>{/if}
+    {#if metadata && ready && institutionsReady}<CombinedNodes {authors} organizations={catalog} papers={allPapers} affiliations={metadata.affiliations} options={rawOptions} shared={resolved.shared} effective={resolved.groups} bind:people bind:orgs/>{/if}
   </section>
-  <div class="research-panel" id="research-panel" role="tabpanel" aria-labelledby={embeddedMap?'dashboard-tab-map':network?'view-1':'view-0'}>
+  <div class="research-panel" id="research-panel" role="tabpanel" aria-labelledby={'view-'+view}>
     {#if network}
       <div class="network">
         {#if workerError}<button on:click={()=>retry++}>Retry network calculations</button>
-        {:else if networkError}<button on:click={()=>switchView(true)}>Retry network</button>
+        {:else if networkError}<button on:click={()=>switchView(view)}>Retry network</button>
         {:else if projection}
           {#key resetKey}
-            <Explore {policyPreset} sample={policy?sample:null} bind:expansion {levels} {updateLevels} {logic} {shades} {slug} on:painted={()=>painted=true} bind:people bind:orgs bind:pmids graph={projection} {updating} {allPapers} orgAliases={resolved.aliases} teams={source.teams} affiliationRows={source.affiliations} visibleIds={projection.paperIds} authorMap={authors.canonical} orgMap={resolved.canonical} {enabled} {relation}
+            <Explore {policyPreset} sample={policy?sample:null} bind:expansion {levels} {updateLevels} {logic} {shades} {slug} on:painted={()=>painted=true} bind:people bind:orgs bind:pmids graph={projection} {updating} {allPapers} orgAliases={resolved.aliases} teams={source.teams} affiliationRows={source.affiliations} visibleIds={projection.paperIds} authorMap={authors.canonical} sharedOrgs={resolved.shared} orgMap={resolved.canonical} {enabled} {relation}
               matches={mode==='Highlight'?matches:null}
               onPaper={id=>selected=allPapers.find(p=>p.pmid===id)}/>
           {/key}
         {/if}
       </div>
     {/if}
-    <canvas class:hidden={network} bind:this={canvas} on:mousemove={inspect} on:mouseleave={()=>hover=null} on:click={pin}
+    <canvas class:hidden={!showMap} bind:this={canvas} on:mousemove={inspect} on:mouseleave={()=>hover=null} on:click={pin}
       aria-label="{datasetTitle} papers positioned by semantic similarity"></canvas>
     {#if hover && hover!==selected}
       <div class="tip" role="tooltip" bind:this={tooltip}>
@@ -639,7 +662,7 @@
         {#key selected.pmid}
           <div class="content">
             {#if record && record.pmid===selected.pmid}
-              <DetailCard hoveredData={asCard(record)} domainColumn="" data={allPapers}
+              <DetailCard identity={{slug,aliases:resolved.aliases,authors:authors.canonical,orgs:resolved.canonical,shared:resolved.shared}} hoveredData={asCard(record)} data={allPapers}
                 searchQuery={query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/>
               <details><summary>Original disclosure statement</summary>{record.coi || 'No statement recorded.'}</details>
               <details><summary>Raw extracted record</summary><pre>{JSON.stringify(record,null,2)}</pre></details>
@@ -658,7 +681,15 @@
         <span>{completed<6?'Loading network data…':'Drawing network…'}</span>
         <progress aria-label="Network loading progress" max="7" value={completed}></progress>
       </div>
-    {:else if !ready && !networkError}<div role="status">{error || 'Loading papers…'}</div>{/if}
+    {:else if !ready && !networkError}
+      <div class="loading" role="status">
+        {#if error}{error}
+        {:else}
+          <span>Loading papers…</span>
+          <progress aria-label="Loading papers"></progress>
+        {/if}
+      </div>
+    {/if}
   </div>
 </main>
 
@@ -669,8 +700,6 @@
   .view-tabs button:hover{color:#242322}
   .view-tabs button[aria-selected=true]{color:#242322;border-bottom-color:#242322}
   main{background:#faf9f5}
-  main.embedded{height:100%;min-height:0;overflow:auto}
-  @media(min-width:761px){main.embedded>section{max-height:100%}main.embedded>.research-panel{height:100%;min-height:0}}
   main{display:grid;column-gap:clamp(32px,4vw,80px);grid-template-columns:clamp(310px,29vw,460px) 1fr;color:#242322;font:15px/1.45 Arial,sans-serif}
   main>section{box-sizing:border-box;padding:clamp(20px,4vh,44px) clamp(18px,2vw,32px);background:#f2f0e9;max-height:100dvh;overflow:auto;overflow-wrap:anywhere}
   h1 select{font:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:0;padding:0;max-width:100%;cursor:pointer}
@@ -696,7 +725,9 @@
   .network :global(.finder input){font:14px Arial,sans-serif;background:#fffefa;border-color:#c9c4ba;border-radius:5px}
   .search{margin:8px 0}
   .research-panel .loading[role=status]{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#faf9f5;color:#554f47;font-size:14px;z-index:8}
-  .loading progress{appearance:none;border:0;width:min(260px,72%);height:5px;border-radius:6px;overflow:hidden;background:#e4dfd5;accent-color:#254c6f}
+  small[role=status] progress{display:block;width:100%;height:4px;margin-top:6px;accent-color:#254c6f}
+  .loading progress:indeterminate{width:min(260px,72%);height:5px;accent-color:#254c6f}
+  .loading progress[value]{appearance:none;border:0;width:min(260px,72%);height:5px;border-radius:6px;overflow:hidden;background:#e4dfd5;accent-color:#254c6f}
   .loading progress::-webkit-progress-bar{background:#e4dfd5}
   .loading progress::-webkit-progress-value{background:#254c6f;transition:width .18s ease}
   .loading progress::-moz-progress-bar{background:#254c6f}
@@ -713,7 +744,6 @@
   .entry:focus-within{outline:2px solid #967052;outline-offset:2px}
   .entry input{flex:1;min-width:0;padding:0;font:15px/1.4 Arial,sans-serif;color:#242322;border:0;outline:none;background:none}
   .entry input::placeholder{color:#736f66}
-  .scope-title{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#686157}
   .fields{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:2px}
   .field-caption{align-self:center;font-size:12px;color:#625e56}
   .fields label{font-size:12px;gap:4px;cursor:pointer;min-height:22px}

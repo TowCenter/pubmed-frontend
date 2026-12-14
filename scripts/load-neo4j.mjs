@@ -77,7 +77,7 @@ async function readPostgres() {
   try {
     const q = (sql) => pool.query(sql).then((r) => r.rows);
 
-    const [paperRows, authorRows, authored, coi, funded, citesRaw] = await Promise.all([
+    const [paperRows, authorRows, authored, coi, funded, affiliations, citesRaw] = await Promise.all([
       q(`SELECT a.pmid, a.title, a.journal, a.pubmed_url AS url,
                 a.publication_year AS y, a.publication_month AS m, a.publication_day AS d
            FROM article a`),
@@ -110,6 +110,14 @@ async function readPostgres() {
            JOIN article a ON a.article_id = fu.article_id
            CROSS JOIN LATERAL unnest(string_to_array(i.name, ';')) AS org_part
           WHERE NULLIF(btrim(org_part), '') IS NOT NULL`),
+      q(`SELECT DISTINCT btrim(au.full_name) AS name, a.pmid,
+                af.institution_id::text AS institution_id, i.name AS affiliation
+           FROM author_affiliation af
+           JOIN author au USING(author_id)
+           JOIN article a USING(article_id)
+           JOIN institution i USING(institution_id)
+          WHERE nullif(btrim(au.full_name),'') IS NOT NULL
+            AND nullif(btrim(i.name),'') IS NOT NULL AND a.pmid IS NOT NULL`),
       q(`SELECT btrim(c.citing_pmid) AS citing, a.pmid
            FROM article_citation c
            JOIN article a ON a.article_id = c.article_id
@@ -142,6 +150,7 @@ async function readPostgres() {
       authored: authored.map((r) => ({ name: r.name, pmid: String(r.pmid) })),
       coi: coi.map((r) => ({ name: r.name, org: r.org, papers: r.papers, pmids: r.pmids.map(String) })),
       funded: funded.map((r) => ({ pmid: String(r.pmid), org: r.org })),
+      affiliations: affiliations.map(r=>({...r,pmid:String(r.pmid)})),
       cites,
     };
   } finally {
@@ -214,6 +223,16 @@ async function main() {
       `UNWIND $batch AS r
        MATCH (p:Paper {pmid: r.pmid}), (o:Org {name: r.org})
        MERGE (p)-[:FUNDED_BY]->(o)`);
+    // Keep the original affiliation separate from a disclosed organization.
+    // A person's affiliation is paper-specific and may change over time.
+    await session.run("CREATE CONSTRAINT affiliation_id IF NOT EXISTS FOR (i:Affiliation) REQUIRE i.institution_id IS UNIQUE");
+    await loadBatched(session, "AFFILIATED_WITH", g.affiliations,
+      `UNWIND $batch AS r
+       MATCH (a:Author {name:r.name}), (p:Paper {pmid:r.pmid})
+       MERGE (i:Affiliation {institution_id:r.institution_id})
+       SET i.name=r.affiliation
+       MERGE (a)-[:AFFILIATED_WITH {pmid:r.pmid}]->(i)
+       MERGE (p)-[:HAS_AFFILIATION]->(i)`);
     await loadBatched(session, "CITES", g.cites,
       `UNWIND $batch AS r
        MATCH (c:Paper {pmid: r.citing}), (p:Paper {pmid: r.pmid})

@@ -1,4 +1,3 @@
-import { publishedCollections } from "./published-collections.mjs";
 import { withPool } from "../db-export.mjs";
 import { writeFileSync } from "node:fs";
 import { slugify } from "../src/lib/collectionSlug.js";
@@ -53,7 +52,7 @@ if (
   process.argv[1] === decodeURIComponent(new URL(import.meta.url).pathname)
 ) {
   await withPool(async (pool) => {
-    const { rows } = await pool.query("SELECT collection FROM resolution.active WHERE collection = ANY($1::text[])",[publishedCollections]);
+    const { rows } = await pool.query("SELECT collection FROM resolution.active");
     for (const { collection } of rows) await exportInstitutions(pool, collection);
   });
 }

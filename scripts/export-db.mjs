@@ -15,7 +15,6 @@
  */
 
 import fs from 'node:fs';
-import {publishedCollections} from './published-collections.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCsv, collectionInventory } from '../db-export.mjs';
@@ -25,7 +24,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.resolve(__dirname, '..', 'public');
 
 console.error('[export-db] querying collection list…');
-const inventory = (await collectionInventory()).filter(c => publishedCollections.includes(c.name));
+const inventory = await collectionInventory();
 const collections = inventory.filter(c => c.papers > 0).map(c => c.name);
 fs.writeFileSync(path.join(OUT_DIR, 'collection-inventory.json'), JSON.stringify(inventory));
 fs.writeFileSync(path.join(OUT_DIR, 'collections.json'), JSON.stringify(collections));

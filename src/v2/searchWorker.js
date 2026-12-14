@@ -21,6 +21,23 @@ async function load(url) {
 
 let latest;
 self.onmessage = async ({data:{id,url,query,fields,pmid,citationIndex}}) => {
+  if (import.meta.env.PROD) {
+    const endpoint = new URL(url + (citationIndex ? 'citations' : pmid ? 'paper' : 'search'), self.location.origin);
+    if (pmid) endpoint.searchParams.set('pmid', pmid);
+    if (query) endpoint.searchParams.set('q', query);
+    for (const field of fields || []) endpoint.searchParams.append('field', field);
+    try {
+      const response = await fetch(endpoint);
+      if (!response.ok) throw Error('Request failed');
+      const value = await response.json();
+      if (citationIndex) self.postMessage({citationIndex, citing:new Map(value)});
+      else if (pmid) self.postMessage({pmid, record:value});
+      else self.postMessage({id, ids:value});
+    } catch {
+      self.postMessage({id,pmid,citationIndex,error:true});
+    }
+    return;
+  }
   if (citationIndex) {
     try {
       const rows = await (records ??= load(url));

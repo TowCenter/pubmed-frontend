@@ -9,16 +9,17 @@
   import {fade} from 'svelte/transition';
   import {journalCitedness} from './journals.js';
   import {metrics,typeName} from './explore.js';
-  import CoiNetwork from '../components/V2CoiNetwork.svelte';
+  import CoiNetwork from '../components/CoiNetwork.svelte';
   export let graph, enabled, relation, matches, onPaper;
   const labels={Journal:'Journals',Org:'Organizations',Author:'Authors',Paper:'Papers'};
+  let pinned=null;
   let kind=relation==='citations'?'Paper':'Org';
   let metric='', term='', chosen='', page=0, panel=typeof window!=='undefined' && window.innerWidth>=1100;
   $: if(policyPreset){kind='Paper';metric='policy';term='';chosen='';page=0}
   let hoverId=null, journal='';
   export let expansion,levels,updateLevels;
   export let people,orgs,pmids,updating;
-  let pinned=null, renderer, visits=[], pendingBack=null;
+  let renderer, visits=[], pendingBack=null;
   $: previousVisit=visits.at(-1);
   function remember() {
     pendingBack=null;
@@ -152,7 +153,7 @@
     chosen=id;page=0;hoverId=null;
     if(id)selectNodes([result.lookup.get(id)]);
   }
-  export let teams,visibleIds,authorMap,orgMap,affiliationRows,allPapers,orgAliases;
+  export let sharedOrgs=new Map(),teams,visibleIds,authorMap,orgMap,affiliationRows,allPapers,orgAliases;
   let sidePanel, disclosureHeading, request=null, statementIndex=0, recentAuthor=null, hoverTimer;
   function authorHover(detail){
     tip=detail;
@@ -215,16 +216,16 @@
   }
   $: if(request || tip)loadEvidence();
   let cachedEvidence;
-  function getEvidence(data,authors,organizations,source){
+  function getEvidence(data,authors,organizations,source,shared){
     const prev=cachedEvidence;
     if(prev && prev.data===data && prev.authors===authors && prev.organizations===organizations && prev.source===source)return prev.index;
-    const index=indexDisclosures(data||[],authors,organizations,source);
+    const index=indexDisclosures(data||[],authors,organizations,source,shared);
     cachedEvidence={data,authors,organizations,source,index};
     return index;
   }
-  $: evidence=(request || tip || orgs.length || pinned || recentAuthor || records) ? getEvidence(records,authorMap,orgMap,teams) : null;
+  $: evidence=(request || tip || orgs.length || pinned || recentAuthor || records) ? getEvidence(records,authorMap,orgMap,teams,sharedOrgs) : null;
   $: spotlight=organizationFocus(result,evidence,visibleIds);
-  $: affiliations=request?.node.label==='Author' && records && affiliationDetails(affiliationRows,authorMap,orgMap,visibleIds);
+  $: affiliations=request?.node.label==='Author' && records && affiliationDetails(affiliationRows,authorMap,orgMap,visibleIds,sharedOrgs);
   $: selectedOrgs=orgs.length?orgs:pinned?.label==='Org'?[pinned.name]:[];
   $: currentAuthor=tip?.node || (pinned?.label==='Author'?pinned:recentAuthor);
   $: rowsForAuthor=matchingDisclosures(evidence,currentAuthor?.name,selectedOrgs,visibleIds,[],[]);
@@ -246,7 +247,7 @@
     return {update(next){point=next;place()},destroy(){observer.disconnect()}};
   }
   function title(n){
-    if(n.label==='Org' && n.memberNames?.length>1)return n.name+' ×'+n.memberNames.length;
+
     return n.title||n.name;
   }
   function category(n,types){if(n.label==='Policy')return [n.record.source,n.record.date].filter(Boolean).join(' · ');return types.get(n.id)?.map(typeName).join(' · ') || (n.label==='Paper'?'PMID '+n.name:'Author')}
@@ -265,7 +266,7 @@
       {#if showNetworkStatus}<small class="pending" role="status">Updating network…</small>
       {/if}
       {#if result.rank}
-      <CoiNetwork bind:this={renderer} on:legendchange={e=>legend=e.detail} {shades} {spotlight} workerScope={result} nodeLookup={result.lookup} on:authorhover={e=>authorHover(e.detail)} disclosurePmids={outlined} on:painted {hoverId} nodes={result.nodes} links={result.links} mode="all" viewKind="all" evidenceIndex={null} showContext={false}
+      <CoiNetwork bind:this={renderer} on:legendchange={e=>legend=e.detail} {shades} {spotlight} workerScope={result} nodeLookup={result.lookup} on:authorhover={e=>authorHover(e.detail)} disclosurePmids={outlined} on:painted {hoverId} nodes={result.nodes} links={result.links} viewKind="all"
         minDegree={0} searchPmids={matches} matchedNodes={marked} highlightIds={activeIds} expandDepth={1}
         on:nodeclick={e=>{if(e.detail.label==="Author" && pinned)openStatement(e.detail)}} on:disclosureclick={e=>openStatement(e.detail)} on:focuschange={e=>focusNode(e.detail)} on:nodetoggle={e=>toggle(e.detail.id)}>
         <svelte:fragment slot="graphDepth">
@@ -341,12 +342,12 @@
         {:else if statement}
           {@const own=statement.matches.filter(row=>!request.author || row.author===request.author)}
           {@const others=statement.matches.filter(row=>request.author && row.author!==request.author)}
-          {#each own as row}{@render disclosureRow(row,!request.author)}{/each}
+          {#each own as row (row)}{@render disclosureRow(row,!request.author)}{/each}
           {#if !own.length}<p>The matching disclosure on this paper was made by a co-author.</p>{/if}
           {#key currentId}
             {#if others.length}
               <details open={!own.length}><summary>Co-author disclosures ({new Set(others.map(r=>r.author)).size})</summary>
-                {#each others as row}{@render disclosureRow(row,true)}{/each}
+                {#each others as row (row)}{@render disclosureRow(row,true)}{/each}
               </details>
             {/if}
             {#if excerpt}
@@ -372,7 +373,7 @@
       <details><summary>Affiliations</summary>
         {#each [...affiliations.get(request.author)] as [name,entry] (name)}
           <div class="evidence"><strong>{name}</strong> · PMID {entry.pmid}
-            {#if entry.text!==name}<div>{entry.text}</div>{/if}
+
           </div>
         {/each}
       </details>
@@ -404,7 +405,7 @@
           <div class="paper-total">{visibleIds.size.toLocaleString()} {visibleIds.size===1?'paper':'papers'} matching filters</div>
           <input type="search" placeholder={'Search '+labels[tab].toLowerCase()+'…'} aria-label={'Search '+labels[tab]} bind:value={term} on:input={()=>page=0}/>
           <div class="controls">
-          <div class="rank-control"><label for="network-rank-by">Rank by</label> <InfoTip label="Ranking method help">{measure[0]==='meanCitedness'?'Matching papers':measure[1]} · {total} {total===1?'paper':'papers'}{#if tab==='Org'} ×N counts merged source names, including address variants. Review them in Combined nodes.{/if}</InfoTip>
+          <div class="rank-control"><label for="network-rank-by">Rank by</label> <InfoTip label="Ranking method help">{measure[0]==='meanCitedness'?'Matching papers':measure[1]} · {total} {total===1?'paper':'papers'}</InfoTip>
             <select id="network-rank-by" value={measure[0]} on:change={e=>{remember();metric=e.currentTarget.value;page=0}}>
               {#each measures as [key,text] (key)}<option value={key}>{text}</option>{/each}
             </select>
@@ -486,7 +487,6 @@
   .link{padding:5px 0;border:0;color:#883919;text-decoration:underline;text-underline-offset:3px}
   h2{overflow-wrap:anywhere;font-size:18px;letter-spacing:-.035em;margin:0 0 18px;line-height:1.15}
   .tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:14px}
-  .variants{margin-top:10px;line-height:1.4}
   .paper-total{font-weight:600;margin-top:12px}
   .tabs [aria-pressed=true]{background:#34332f;color:white}
   input{box-sizing:border-box;background:#fffefa;width:100%;padding:8px;margin:10px 0;cursor:text}

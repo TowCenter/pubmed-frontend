@@ -29,4 +29,4 @@ loadCollections().then(() => {
   window.addEventListener("popstate", activate);
   window.addEventListener("datasetchange", activate);
   activate();
-}).catch(() => { root.textContent = 'Could not load the collection list. Refresh to try again.'; });
+}).catch(error => { console.error(error); root.textContent = 'Could not open the dashboard. '+error.message; });

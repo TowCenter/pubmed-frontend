@@ -20,3 +20,12 @@ export function collectionForSlug(list, slug) {
   if (!slug) return null;
   return list.find((c) => slugify(c) === slug) || null;
 }
+
+const hiddenLocalCollections = new Set(
+  (import.meta.env?.DEV ? import.meta.env.VITE_HIDDEN_COLLECTIONS || "" : "")
+    .split(",").map(slugify).filter(Boolean)
+);
+
+export function isCollectionVisible(name) {
+  return !hiddenLocalCollections.has(slugify(name));
+}
